@@ -4,6 +4,10 @@ A wacky, two-player mini golf game for Android phones. Pass the phone back and f
 and battle across **9 themed holes** packed with windmills, pirate ships, ghost portals,
 lava, black holes, chomping dinosaurs and one very suspicious clown.
 
+<img src="docs/preview-dino-jungle.png" width="300" alt="Dino Jungle hole mid-shot">
+
+**Just want to play?** Grab [`release/PuttPutt5000.apk`](release/PuttPutt5000.apk), copy it to an Android 7.0+ phone and open it.
+
 ## The course
 
 | # | Hole | Par | Gimmick |
