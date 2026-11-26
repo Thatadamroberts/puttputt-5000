@@ -76,6 +76,61 @@ export const THEMES: Record<ThemeId, Theme> = {
     flag: '#3b8cff', accent: '#ffd23f', sky: ['#341a6b', '#ff5e7e'],
     music: { root: 65, scale: MAJOR, bpm: 144, wave: 'square' },
   },
+  persian: {
+    id: 'persian', bg: '#7a1f2b', bg2: '#5a1420', turf: '#3f9e5a', turf2: '#37904f',
+    wall: '#1fa6a6', wallHi: '#8ff0e6', wallLo: '#0b4f5f', island: '#f1e4c3', islandHi: '#fff6dc',
+    flag: '#d4a017', accent: '#f2c14e', sky: ['#12205e', '#b8862b'],
+    // Chahargah-flavoured scale, plucked like a santur
+    music: { root: 62, scale: [0, 1, 4, 5, 7, 8, 11, 12], bpm: 96, wave: 'triangle' },
+  },
+  desert: {
+    id: 'desert', bg: '#e9b864', bg2: '#dba653', turf: '#62b84a', turf2: '#58aa42',
+    wall: '#d9a75a', wallHi: '#f6d38c', wallLo: '#8f6227', island: '#d9a75a', islandHi: '#f6d38c',
+    flag: '#3b8cff', accent: '#ffd23f', sky: ['#ff9f43', '#ffe7a8'],
+    music: { root: 57, scale: [0, 1, 4, 5, 7, 8, 10, 12], bpm: 118, wave: 'triangle' },
+  },
+  arctic: {
+    id: 'arctic', bg: '#e3f4ff', bg2: '#cfeaf9', turf: '#bfe6f7', turf2: '#b2ddf0',
+    wall: '#ffffff', wallHi: '#ffffff', wallLo: '#86afc9', island: '#e6f6ff', islandHi: '#ffffff',
+    flag: '#ff3e6c', accent: '#5ad1ff', sky: ['#0b1d3a', '#3fb8b0'],
+    music: { root: 69, scale: [0, 2, 4, 7, 9, 12], bpm: 104, wave: 'sine' },
+  },
+  reef: {
+    id: 'reef', bg: '#0b4f7a', bg2: '#0e5f8f', turf: '#3ec1a6', turf2: '#37b49a',
+    wall: '#ff7f6e', wallHi: '#ffb8ad', wallLo: '#a8402f', island: '#ff9a8b', islandHi: '#ffc2b8',
+    flag: '#ffd23f', accent: '#ffd23f', sky: ['#03254c', '#1fa2c8'],
+    music: { root: 60, scale: [0, 2, 4, 7, 9, 12], bpm: 92, wave: 'sine' },
+  },
+  western: {
+    id: 'western', bg: '#d98b4a', bg2: '#c97a3c', turf: '#7fb04a', turf2: '#74a243',
+    wall: '#8a5a32', wallHi: '#b67c48', wallLo: '#4f3119', island: '#a06a3a', islandHi: '#c98b52',
+    flag: '#e03131', accent: '#ffd23f', sky: ['#ff8f4a', '#ffe0a3'],
+    music: { root: 55, scale: [0, 2, 4, 7, 9, 12], bpm: 126, wave: 'square' },
+  },
+  factory: {
+    id: 'factory', bg: '#3a3f4a', bg2: '#2e323b', turf: '#5d7f8f', turf2: '#54737f',
+    wall: '#f2c14e', wallHi: '#ffe08a', wallLo: '#8a6a12', island: '#7d8a99', islandHi: '#a9b4c2',
+    flag: '#ff5e1a', accent: '#ffd23f', sky: ['#14161c', '#4b5563'],
+    music: { root: 50, scale: [0, 3, 5, 6, 7, 10, 12], bpm: 128, wave: 'sawtooth' },
+  },
+  castle: {
+    id: 'castle', bg: '#6b8f4e', bg2: '#5f8244', turf: '#4caf50', turf2: '#43a047',
+    wall: '#a3a3a3', wallHi: '#dadada', wallLo: '#575757', island: '#8d8d8d', islandHi: '#b5b5b5',
+    flag: '#3b5bdb', accent: '#ffd23f', sky: ['#3d5f94', '#cfe3ff'],
+    music: { root: 55, scale: [0, 2, 3, 5, 7, 8, 10, 12], bpm: 110, wave: 'square' },
+  },
+  sky: {
+    id: 'sky', bg: '#8fd3ff', bg2: '#b5e3ff', turf: '#5cc96b', turf2: '#52bb60',
+    wall: '#ffffff', wallHi: '#ffffff', wallLo: '#9dbdd6', island: '#c49a6c', islandHi: '#e0bb8c',
+    flag: '#ff9f1c', accent: '#ffd23f', sky: ['#4aa8ff', '#e6f6ff'],
+    music: { root: 67, scale: [0, 2, 4, 7, 9, 12], bpm: 100, wave: 'sine' },
+  },
+  neon: {
+    id: 'neon', bg: '#0d0221', bg2: '#1a0640', turf: '#1b1446', turf2: '#211a55',
+    wall: '#ff2bd6', wallHi: '#ffc2f5', wallLo: '#4a0a40', island: '#2b1d6b', islandHi: '#4a35a8',
+    flag: '#00f0ff', accent: '#00f0ff', sky: ['#0d0221', '#3a0ca3'],
+    music: { root: 64, scale: [0, 3, 5, 7, 10, 12], bpm: 140, wave: 'sawtooth' },
+  },
 };
 
 export function mulberry(seed: number) {

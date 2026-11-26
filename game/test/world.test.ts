@@ -74,6 +74,19 @@ describe('ball physics', () => {
     expect(w.balls[0].pos).toEqual({ x: 200, y: 500 });
   });
 
+  it('falling into open sky resets the ball like any hazard', () => {
+    const w = new World(box({ zones: [{ type: 'void', shape: { rect: [50, 300, 300, 60] } }] }), 1);
+    w.placeBall(0, 200, 500);
+    w.shoot(0, 0, -600);
+    const ev: { type: string; kind?: string }[] = [];
+    for (let i = 0; i < 1200 && !(w.allAtRest() && ev.length); i++) {
+      w.step(1 / 60);
+      ev.push(...w.drainEvents());
+    }
+    expect(ev.find((e) => e.type === 'hazard')?.kind).toBe('void');
+    expect(w.balls[0].pos).toEqual({ x: 200, y: 500 });
+  });
+
   it('balls knock each other', () => {
     const w = new World(box({ cup: [80, 80] }), 2);
     w.placeBall(0, 200, 600);

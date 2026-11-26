@@ -1,9 +1,9 @@
 // DOM menus, HUD and overlays.
 import type { HoleDef } from './types';
-import { HOLES } from './holes';
+import { BACK9, FRONT9, HOLES } from './holes';
 import { THEMES } from './themes';
 import { audio } from './audio';
-import { type Game, type Player, PICKUP_SCORE } from './game';
+import { type Game, type Player, type Rules, MAX_STROKE_CHOICES } from './game';
 
 export const BALL_COLORS = ['#ff3e6c', '#3b8cff', '#ffd23f', '#2fdd6f', '#b45cff', '#ff8c1a', '#20e3d2', '#f8f9fa'];
 const FUN_NAMES = [
@@ -12,16 +12,27 @@ const FUN_NAMES = [
 ];
 const THEME_EMOJI: Record<string, string> = {
   meadow: '🌼', windmill: '🌷', pirate: '🏴‍☠️', candy: '🍭', haunted: '👻', volcano: '🌋', space: '🚀', jungle: '🦖', carnival: '🤡',
+  persian: '🕌', desert: '🐫', arctic: '🐧', reef: '🐠', western: '🤠', factory: '🤖', castle: '🏰', sky: '🎈', neon: '🕹️',
 };
+
+type CourseMode = 'front' | 'back' | 'all' | 'quick';
+const COURSES: { mode: CourseMode; label: string; sub: string }[] = [
+  { mode: 'front', label: 'Front 9', sub: 'holes 1–9' },
+  { mode: 'back', label: 'Back 9', sub: 'holes 10–18' },
+  { mode: 'all', label: 'Full 18', sub: 'the lot!' },
+  { mode: 'quick', label: 'Quick 3', sub: 'random holes' },
+];
 
 interface Settings {
   count: number;
   names: string[];
   colors: string[];
-  mode: 'full' | 'quick';
+  mode: CourseMode;
   music: boolean;
   sfx: boolean;
-  best?: number;
+  penalties: boolean;
+  maxStrokes: number | null;
+  records: Partial<Record<CourseMode, number>>;
 }
 
 const KEY = 'puttputt5000';
@@ -29,11 +40,18 @@ const KEY = 'puttputt5000';
 function loadSettings(): Settings {
   const def: Settings = {
     count: 2, names: ['Tee Rex', 'Bogey Bandit', 'Captain Putt', 'Hole Patrol'], colors: BALL_COLORS.slice(0, 4),
-    mode: 'full', music: true, sfx: true,
+    mode: 'front', music: true, sfx: true, penalties: true, maxStrokes: 6, records: {},
   };
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { ...def, ...JSON.parse(raw) };
+    if (raw) {
+      const saved = JSON.parse(raw);
+      // migrate the v1 settings ('full' course + single best score)
+      if (saved.mode === 'full') saved.mode = 'front';
+      if (typeof saved.best === 'number') saved.records = { front: saved.best, ...(saved.records ?? {}) };
+      delete saved.best;
+      return { ...def, ...saved };
+    }
   } catch {
     /* storage unavailable */
   }
@@ -74,6 +92,11 @@ export function total(p: Player): number {
 }
 
 const fmtRel = (r: number) => (r === 0 ? 'E' : r > 0 ? `+${r}` : `${r}`);
+const fmtMax = (m: number | null) => (m === null ? 'No limit' : `${m}`);
+
+function rulesText(r: Rules) {
+  return `${r.penalties ? 'Penalty strokes ON' : 'No penalty strokes'} · Max shots: ${fmtMax(r.maxStrokes)}`;
+}
 
 export class UI {
   game: Game;
@@ -124,7 +147,7 @@ export class UI {
           <button class="btn btn-small" id="btn-sfx"></button>
         </div>
       </div>
-      <div class="title-foot">9 bonkers holes · windmills · pirates · ghosts · lava · black holes · dinos · clowns</div>`;
+      <div class="title-foot">18 bonkers holes · windmills · pirates · ghosts · lava · black holes · dinos · clowns · a Persian garden · pyramids · penguins · castles · sky islands · neon pinball</div>`;
     $('#btn-play').addEventListener('click', () => this.show('setup'));
     $('#btn-how').addEventListener('click', () => this.howTo());
     const sync = () => {
@@ -153,8 +176,9 @@ export class UI {
         <li><b>Drag back</b> anywhere on the screen — like a slingshot. The further you pull, the harder you putt.</li>
         <li><b>Let go</b> to shoot. Slide your finger back to the start to cancel.</li>
         <li>Players take turns. Both balls stay on the course — <b>knock your rival</b> out of the way!</li>
-        <li>Water, lava and black holes cost <b>+1 stroke</b> and put you back where you shot from.</li>
-        <li>Max ${PICKUP_SCORE - 1} strokes per hole. Lowest total after the round wins!</li>
+        <li>Water, lava, black holes and open sky put you back where you shot from${this.settings.penalties ? ' and cost <b>+1 stroke</b>' : ' (penalty strokes are <b>off</b>)'}.</li>
+        <li>${this.settings.maxStrokes === null ? 'No shot limit per hole' : `Max ${this.settings.maxStrokes} shots per hole, then you're picked up and score ${this.settings.maxStrokes + 1}`}. Change both under <b>House Rules</b>. Lowest total wins!</li>
+        <li>A ring marks where your finger went down; the band shows how far you've pulled.</li>
       </ol>
       <button class="btn btn-go" data-close>Got it!</button>`);
   }
@@ -167,8 +191,23 @@ export class UI {
       <div id="player-rows"></div>
       <h3>Course</h3>
       <div class="mode-row">
-        <button class="btn mode" data-mode="full">Full Course<small>9 holes</small></button>
-        <button class="btn mode" data-mode="quick">Quick Round<small>3 random holes</small></button>
+        ${COURSES.map((c) => `<button class="btn mode" data-mode="${c.mode}">${c.label}<small>${c.sub}</small></button>`).join('')}
+      </div>
+      <h3>House Rules</h3>
+      <div class="rules">
+        <div class="rule-row">
+          <div class="rule-label">Penalty strokes<small>+1 for water, lava, black hole, falling off</small></div>
+          <div class="seg" id="seg-pen">
+            <button class="btn seg-btn" data-pen="1">On</button>
+            <button class="btn seg-btn" data-pen="0">Off</button>
+          </div>
+        </div>
+        <div class="rule-row col">
+          <div class="rule-label">Max shots per hole<small>after that you're picked up (max + 1)</small></div>
+          <div class="seg" id="seg-max">
+            ${MAX_STROKE_CHOICES.map((m) => `<button class="btn seg-btn" data-max="${m ?? 'none'}">${m === null ? '∞' : m}</button>`).join('')}
+          </div>
+        </div>
       </div>
       <div class="setup-actions">
         <button class="btn" id="btn-back">Back</button>
@@ -178,7 +217,19 @@ export class UI {
     $('#btn-start').addEventListener('click', () => this.startFromSetup());
     s.querySelectorAll<HTMLButtonElement>('.mode').forEach((b) =>
       b.addEventListener('click', () => {
-        this.settings.mode = b.dataset.mode as Settings['mode'];
+        this.settings.mode = b.dataset.mode as CourseMode;
+        this.renderSetup();
+      }),
+    );
+    s.querySelectorAll<HTMLButtonElement>('[data-pen]').forEach((b) =>
+      b.addEventListener('click', () => {
+        this.settings.penalties = b.dataset.pen === '1';
+        this.renderSetup();
+      }),
+    );
+    s.querySelectorAll<HTMLButtonElement>('[data-max]').forEach((b) =>
+      b.addEventListener('click', () => {
+        this.settings.maxStrokes = b.dataset.max === 'none' ? null : Number(b.dataset.max);
         this.renderSetup();
       }),
     );
@@ -234,6 +285,10 @@ export class UI {
       rows.appendChild(row);
     }
     document.querySelectorAll<HTMLButtonElement>('.mode').forEach((b) => b.classList.toggle('on', b.dataset.mode === st.mode));
+    document.querySelectorAll<HTMLButtonElement>('[data-pen]').forEach((b) => b.classList.toggle('on', (b.dataset.pen === '1') === st.penalties));
+    document.querySelectorAll<HTMLButtonElement>('[data-max]').forEach((b) =>
+      b.classList.toggle('on', (b.dataset.max === 'none' ? null : Number(b.dataset.max)) === st.maxStrokes),
+    );
     saveSettings(st);
   }
 
@@ -243,18 +298,19 @@ export class UI {
       name: (st.names[i] || '').trim() || `Player ${i + 1}`,
       color: st.colors[i],
     }));
-    let holes = HOLES;
+    let holes = st.mode === 'back' ? BACK9 : st.mode === 'all' ? HOLES : FRONT9;
     if (st.mode === 'quick') {
       const idx = HOLES.map((_, i) => i).sort(() => Math.random() - 0.5).slice(0, 3).sort((a, b) => a - b);
       holes = idx.map((i) => HOLES[i]);
     }
     saveSettings(st);
-    this.lastMatch = { players, holes };
+    const rules: Rules = { penalties: st.penalties, maxStrokes: st.maxStrokes };
+    this.lastMatch = { players, holes, rules, mode: st.mode };
     this.show('game');
-    this.game.startMatch(players, holes);
+    this.game.startMatch(players, holes, rules);
   }
 
-  private lastMatch: { players: { name: string; color: string }[]; holes: HoleDef[] } | null = null;
+  private lastMatch: { players: { name: string; color: string }[]; holes: HoleDef[]; rules: Rules; mode: CourseMode } | null = null;
 
   // ------------------------------------------------------------ HUD
 
@@ -262,7 +318,7 @@ export class UI {
     const g = this.game;
     if (!g.holes.length) return;
     const hole = g.hole;
-    $('#hud-hole').textContent = `HOLE ${g.holeIdx + 1}/${g.holes.length}`;
+    $('#hud-hole').textContent = `HOLE ${HOLES.indexOf(hole) + 1} · ${g.holeIdx + 1} of ${g.holes.length}`;
     $('#hud-name').textContent = `${THEME_EMOJI[hole.theme] ?? ''} ${hole.name}`;
     $('#hud-par').innerHTML = `PAR<b>${hole.par}</b>`;
     const wrap = $('#hud-players');
@@ -274,7 +330,7 @@ export class UI {
       chip.innerHTML = `
         <div class="ball-ico" style="--bc:${p.color}"></div>
         <div class="chip-text"><div class="chip-name">${esc(p.name)}</div>
-        <div class="chip-sub">${p.done ? (p.scores[g.holeIdx] === PICKUP_SCORE ? 'picked up' : '⛳ in!') : `stroke ${p.strokes}`} · ${fmtRel(rel)}</div></div>`;
+        <div class="chip-sub">${p.done ? (p.pickedUp[g.holeIdx] ? 'picked up' : '⛳ in!') : `stroke ${p.strokes}${g.rules.maxStrokes !== null ? `/${g.rules.maxStrokes}` : ''}`} · ${fmtRel(rel)}</div></div>`;
       wrap.appendChild(chip);
     });
     document.documentElement.style.setProperty('--sky1', THEMES[hole.theme].sky[0]);
@@ -328,7 +384,7 @@ export class UI {
     this.hideTurnBanner();
     const th = THEMES[hole.theme];
     this.overlay(
-      `<div class="intro-num" style="--a:${th.accent}">HOLE ${idx + 1}<span>/${count}</span></div>
+      `<div class="intro-num" style="--a:${th.accent}">HOLE ${HOLES.indexOf(hole) + 1}<span> · ${idx + 1} of ${count}</span></div>
        <div class="intro-emoji">${THEME_EMOJI[hole.theme] ?? '⛳'}</div>
        <h2 class="intro-name">${hole.name}</h2>
        <div class="intro-par">PAR ${hole.par}</div>
@@ -353,25 +409,44 @@ export class UI {
     );
   }
 
+  /** Scorecard; rounds longer than 9 holes are split into OUT / IN tables. */
   private scoreTable(players: Player[], holes: HoleDef[], upto: number) {
-    const head = holes.map((_, i) => `<th class="${i === upto ? 'cur' : ''}">${i + 1}</th>`).join('');
-    const par = holes.map((h, i) => `<td class="${i === upto ? 'cur' : ''}">${h.par}</td>`).join('');
-    const rows = players
-      .map((p) => {
-        const cells = holes
-          .map((h, i) => {
-            const s = p.scores[i];
-            if (s === null) return `<td class="${i === upto ? 'cur' : ''}">·</td>`;
-            const d = s - h.par;
-            const cls = s === 1 ? 'ace' : d < 0 ? 'under' : d > 0 ? 'over' : '';
-            return `<td class="${cls} ${i === upto ? 'cur' : ''}">${s}</td>`;
-          })
-          .join('');
-        return `<tr><th class="pn"><span class="dot" style="background:${p.color}"></span>${esc(p.name)}</th>${cells}<td class="tot">${total(p)}<small>${fmtRel(relPar(p, holes))}</small></td></tr>`;
-      })
-      .join('');
-    return `<div class="table-wrap"><table class="scores"><tr><th></th>${head}<th>TOT</th></tr>
-      <tr class="par"><th class="pn">Par</th>${par}<td class="tot">${holes.reduce((a, h) => a + h.par, 0)}</td></tr>${rows}</table></div>`;
+    const chunks: number[][] = [];
+    for (let i = 0; i < holes.length; i += 9) chunks.push(holes.map((_, k) => k).slice(i, i + 9));
+    const split = chunks.length > 1;
+    const sumRange = (p: Player, idx: number[]) => idx.reduce((a, i) => a + (p.scores[i] ?? 0), 0);
+    const tables = chunks.map((idx, ci) => {
+      const last = ci === chunks.length - 1;
+      const label = split ? (ci === 0 ? 'OUT' : 'IN') : 'TOT';
+      const head = idx.map((i) => `<th class="${i === upto ? 'cur' : ''}">${HOLES.indexOf(holes[i]) + 1}</th>`).join('');
+      const par = idx.map((i) => `<td class="${i === upto ? 'cur' : ''}">${holes[i].par}</td>`).join('');
+      const parSum = idx.reduce((a, i) => a + holes[i].par, 0);
+      const rows = players
+        .map((p) => {
+          const cells = idx
+            .map((i) => {
+              const s = p.scores[i];
+              const cur = i === upto ? 'cur' : '';
+              if (s === null) return `<td class="${cur}">·</td>`;
+              const d = s - holes[i].par;
+              const cls = p.pickedUp[i] ? 'pick' : s === 1 ? 'ace' : d < 0 ? 'under' : d > 0 ? 'over' : '';
+              return `<td class="${cls} ${cur}">${s}</td>`;
+            })
+            .join('');
+          const sub = split ? `<td class="tot">${sumRange(p, idx)}</td>` : '';
+          const grand = last ? `<td class="tot">${total(p)}<small>${fmtRel(relPar(p, holes))}</small></td>` : split ? '<td class="tot blank"></td>' : '';
+          return `<tr><th class="pn"><span class="dot" style="background:${p.color}"></span>${esc(p.name)}</th>${cells}${sub}${grand}</tr>`;
+        })
+        .join('');
+      const subHead = split ? `<th>${label}</th>` : '';
+      const grandHead = last || split ? `<th>TOT</th>` : '';
+      const subPar = split ? `<td class="tot">${parSum}</td>` : '';
+      const grandPar = last ? `<td class="tot">${holes.reduce((a, h) => a + h.par, 0)}</td>` : split ? '<td class="tot blank"></td>' : '';
+      return `<div class="table-wrap"><table class="scores"><tr><th></th>${head}${subHead}${grandHead}</tr>
+        <tr class="par"><th class="pn">Par</th>${par}${subPar}${grandPar}</tr>${rows}</table></div>`;
+    });
+    const legend = players.some((p) => p.pickedUp.some(Boolean)) ? '<div class="legend"><span class="pick-key"></span> picked up at the shot limit</div>' : '';
+    return tables.join('') + legend;
   }
 
   showFinal(players: Player[], holes: HoleDef[]) {
@@ -383,15 +458,21 @@ export class UI {
     if (players.length === 1) title = `You shot ${best} (${fmtRel(relPar(ranked[0], holes))})`;
     else if (winners.length > 1) title = `It's a tie at ${best}!`;
     else title = `${esc(winners[0].name)} WINS!`;
-    const fullRound = holes.length === HOLES.length;
-    const prevBest = this.settings.best;
+    const mode = this.lastMatch?.mode ?? 'front';
+    const rules = this.game.rules;
+    // records only count for fixed courses under the standard rules
+    const recordable = mode !== 'quick' && rules.penalties && rules.maxStrokes === 6;
+    const prevBest = this.settings.records[mode];
+    const courseName = COURSES.find((c) => c.mode === mode)?.label ?? '';
     let record = '';
-    if (fullRound && (prevBest === undefined || best < prevBest)) {
-      this.settings.best = best;
+    if (recordable && (prevBest === undefined || best < prevBest)) {
+      this.settings.records[mode] = best;
       saveSettings(this.settings);
-      record = `<div class="record">🏆 New course record: ${best}!</div>`;
-    } else if (fullRound && prevBest !== undefined) {
-      record = `<div class="record dim">Course record: ${prevBest}</div>`;
+      record = `<div class="record">🏆 New ${courseName} record: ${best}!</div>`;
+    } else if (recordable && prevBest !== undefined) {
+      record = `<div class="record dim">${courseName} record: ${prevBest}</div>`;
+    } else if (!recordable && mode !== 'quick') {
+      record = `<div class="record dim">House rules on: ${rulesText(rules)}</div>`;
     }
     const podium = ranked
       .map((p, i) => `<div class="podium-row" style="--pc:${p.color}"><span class="rank">${i === 0 || total(p) === best ? '👑' : `#${i + 1}`}</span><div class="ball-ico" style="--bc:${p.color}"></div><span class="pname">${esc(p.name)}</span><span class="pscore">${total(p)} <small>${fmtRel(relPar(p, holes))}</small></span></div>`)
@@ -415,7 +496,13 @@ export class UI {
     $('#btn-rematch').addEventListener('click', () => {
       if (!this.lastMatch) return;
       this.closeOverlay();
-      this.game.startMatch(this.lastMatch.players, this.lastMatch.holes);
+      let holes = this.lastMatch.holes;
+      if (this.lastMatch.mode === 'quick') {
+        const idx = HOLES.map((_, i) => i).sort(() => Math.random() - 0.5).slice(0, 3).sort((a, b) => a - b);
+        holes = idx.map((i) => HOLES[i]);
+        this.lastMatch.holes = holes;
+      }
+      this.game.startMatch(this.lastMatch.players, holes, this.lastMatch.rules);
     });
     this.game.fx.confetti(200, 300, 160, 420);
   }
@@ -427,6 +514,7 @@ export class UI {
     audio.suspend();
     this.overlay(
       `<h2>Paused</h2>
+       <div class="rules-note">🏠 ${rulesText(g.rules)}</div>
        <div class="pause-buttons">
          <button class="btn btn-big btn-go" id="p-resume">RESUME</button>
          <button class="btn" id="p-restart">Restart hole</button>

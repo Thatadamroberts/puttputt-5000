@@ -1,10 +1,11 @@
 # ⛳ Putt Putt 5000
 
 A wacky, two-player mini golf game for Android phones. Pass the phone back and forth
-and battle across **9 themed holes** packed with windmills, pirate ships, ghost portals,
-lava, black holes, chomping dinosaurs and one very suspicious clown.
+and battle across **18 themed holes** packed with windmills, pirate ships, ghost portals,
+lava, black holes, chomping dinosaurs, a Persian paradise garden, pyramids, penguins, a castle siege,
+floating sky islands and a neon pinball palace.
 
-<img src="docs/preview-dino-jungle.png" width="300" alt="Dino Jungle hole mid-shot">
+<img src="docs/preview-dino-jungle.png" width="280" alt="Dino Jungle hole mid-shot"> <img src="docs/preview-persian-garden.png" width="280" alt="Persian Paradise Garden hole">
 
 **Just want to play?** Grab [`release/PuttPutt5000.apk`](release/PuttPutt5000.apk), copy it to an Android 7.0+ phone and open it.
 
@@ -21,22 +22,34 @@ lava, black holes, chomping dinosaurs and one very suspicious clown.
 | 7 | 🚀 Space Station | 3 | Low-friction floor, black-hole gravity slingshot, airlock doors |
 | 8 | 🦖 Dino Jungle | 4 | River current to the falls, mud pits, chomping dino jaws |
 | 9 | 🤡 Clown Carnival | 4 | Spinner, pinball bumpers, a tongue-gate mouth, and prank "ear" portals |
+| 10 | 🕌 Persian Paradise Garden | 3 | A *chahar bagh*: cross-shaped water channels with tiled bridges, an octagonal fountain, a flying carpet, turquoise-and-gold tilework |
+| 11 | 🐫 Pyramid Panic | 3 | Quicksand, scuttling scarabs, a rolling stone and a secret pyramid-door portal |
+| 12 | 🐧 Igloo Ice Cap | 3 | The whole course is ice; sticky snow patches, sliding penguins, an igloo with a chomping ice door |
+| 13 | 🐠 Coral Reef | 4 | Ocean currents, a spinning octopus, a snapping giant clam, bubble bumpers |
+| 14 | 🤠 Wild West Gulch | 3 | Runaway mine cart, rolling tumbleweed, cactus bumpers, swinging saloon doors |
+| 15 | 🤖 Robo Factory | 4 | Conveyor belts, grinding gears, stompy pistons, molten metal |
+| 16 | 🏰 Castle Siege | 4 | Moat and drawbridge, a timed portcullis, catapult boulders, a patrolling knight (and a dragon) |
+| 17 | 🎈 Sky Islands | 3 | Floating islands over open sky, wobbly plank bridges and gusts of wind |
+| 18 | 🕹️ Neon Pinball Palace | 4 | Grand finale: a neon pinball table with kick bumpers, boost lanes, a spinner and warp holes |
 
 ## How to play
 
 * **Drag back** anywhere on the screen like a slingshot, aim with the dotted line, and **let go** to putt.
+  A ring marks where your finger went down, with a stretchy band and power % to your finger.
   Drag back to the start to cancel.
 * Players alternate shots. Both balls stay on the course, so you can **knock your rival** away (or into the cup).
-* Water, lava and black holes cost **+1 stroke** and put the ball back where it was hit.
-* You get at most 6 strokes per hole (a pick-up scores 7). The best score on a hole tees off first on the next one.
-* 1–4 players, full 9-hole course or a quick 3-hole round. Lowest total wins.
+* Water, lava, black holes and open sky put the ball back where it was hit and cost **+1 stroke**.
+* At most 6 shots per hole by default; after that you're picked up and score 7. The best score on a hole tees off first on the next one.
+* **House Rules** (setup screen): turn **penalty strokes** on/off, and set the **max shots per hole** to 6, 8, 10, 15 or no limit.
+* 1–4 players. Courses: **Front 9**, **Back 9**, **Full 18**, or **Quick 3** (random holes). Lowest total wins;
+  course records are kept for each course (standard rules only).
 
 ## Project layout
 
 ```
 game/      TypeScript + HTML5 Canvas game (Vite). All art and sound are generated in code, with no image or audio files.
   src/world.ts    deterministic physics (sub-stepped, kinematic obstacles, hazards, cup capture)
-  src/holes.ts    the 9 hole designs (data)
+  src/holes.ts    the 18 hole designs (data)
   src/render.ts   renderer (cached static layer + animated layer), decor.ts for props
   src/game.ts     turns, scoring, input; ui.ts for menus/HUD; audio.ts synth SFX + music
   test/           physics unit tests + a brute-force "robot golfer" that proves every hole can be holed

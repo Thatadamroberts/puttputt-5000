@@ -52,6 +52,7 @@ document.addEventListener('visibilitychange', () => {
 (window as unknown as { __onBack: () => boolean }).__onBack = () => ui.back();
 
 // expose for automated tests
-(window as unknown as { __game: Game }).__game = game;
+(window as unknown as { __game: Game; __holes: typeof HOLES }).__game = game;
+(window as unknown as { __holes: typeof HOLES }).__holes = HOLES;
 
 document.fonts?.load('20px "Lilita One"').then(() => layout());

@@ -14,7 +14,16 @@ export type ThemeId =
   | 'volcano'
   | 'space'
   | 'jungle'
-  | 'carnival';
+  | 'carnival'
+  | 'persian'
+  | 'desert'
+  | 'arctic'
+  | 'reef'
+  | 'western'
+  | 'factory'
+  | 'castle'
+  | 'sky'
+  | 'neon';
 
 export type Shape =
   | { rect: [number, number, number, number] }
@@ -30,7 +39,8 @@ export type ZoneType =
   | 'boost'
   | 'slope'
   | 'conveyor'
-  | 'bridge';
+  | 'bridge'
+  | 'void';
 
 export interface ZoneDef {
   type: ZoneType;
@@ -43,13 +53,15 @@ export interface ZoneDef {
 
 export interface IslandDef {
   pts: Pt[];
-  style?: 'plain' | 'rock' | 'hedge' | 'stone' | 'candy' | 'metal' | 'log' | 'stripe' | 'hidden';
+  style?:
+    | 'plain' | 'rock' | 'hedge' | 'stone' | 'candy' | 'metal' | 'log' | 'stripe' | 'hidden'
+    | 'tile' | 'ice' | 'sandstone' | 'castle' | 'neon' | 'fountain' | 'crate' | 'coral';
 }
 
 export interface WallDef {
   a: Pt;
   b: Pt;
-  style?: 'licorice' | 'plank' | 'fence' | 'metal' | 'bamboo' | 'stripe';
+  style?: 'licorice' | 'plank' | 'fence' | 'metal' | 'bamboo' | 'stripe' | 'neon' | 'hedge';
 }
 
 export interface BumperDef {
@@ -57,13 +69,15 @@ export interface BumperDef {
   r: number;
   /** Extra outward speed added on contact. */
   kick?: number;
-  style?: 'flower' | 'gumdrop' | 'mushroom' | 'asteroid' | 'tomb' | 'rock' | 'ball' | 'barrel' | 'egg' | 'pumpkin';
+  style?:
+    | 'flower' | 'gumdrop' | 'mushroom' | 'asteroid' | 'tomb' | 'rock' | 'ball' | 'barrel' | 'egg' | 'pumpkin'
+    | 'fountain' | 'rose' | 'snowman' | 'cactus' | 'bubble' | 'neon' | 'pot' | 'coral' | 'shield' | 'pomegranate';
   color?: string;
 }
 
 export type ObstacleDef =
   | { type: 'windmill'; hub: Pt; door: [Pt, Pt]; body: [number, number, number, number]; speed: number; bladeLen: number }
-  | { type: 'spinner'; c: Pt; len: number; arms: number; speed: number; style?: 'plain' | 'clown' | 'log' }
+  | { type: 'spinner'; c: Pt; len: number; arms: number; speed: number; style?: 'plain' | 'clown' | 'log' | 'octopus' | 'gear' | 'neon' }
   | {
       type: 'mover';
       size: [number, number];
@@ -71,11 +85,11 @@ export type ObstacleDef =
       to: Pt;
       period: number;
       phase?: number;
-      style: 'ship' | 'tomb' | 'block' | 'tongue' | 'airlock';
+      style: 'ship' | 'tomb' | 'block' | 'tongue' | 'airlock' | 'carpet' | 'scarab' | 'penguin' | 'cart' | 'piston' | 'knight' | 'fish';
     }
-  | { type: 'boulder'; r: number; from: Pt; to: Pt; period: number; phase?: number }
+  | { type: 'boulder'; r: number; from: Pt; to: Pt; period: number; phase?: number; style?: 'rock' | 'tumbleweed' | 'stone' | 'snowball' }
   | { type: 'orbiter'; c: Pt; orbit: number; r: number; speed: number; phase?: number }
-  | { type: 'jaws'; a: Pt; b: Pt; period: number; phase?: number; style: 'dino' | 'airlock' }
+  | { type: 'jaws'; a: Pt; b: Pt; period: number; phase?: number; style: 'dino' | 'airlock' | 'clam' | 'saloon' | 'drawbridge' | 'ice' }
   | { type: 'portal'; a: Pt; b: Pt; r?: number; color?: string }
   | { type: 'blackhole'; c: Pt; R: number; core: number; strength: number };
 

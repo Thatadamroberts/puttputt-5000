@@ -800,3 +800,112 @@ table.scores {
 .pause-buttons > .btn {
   width: 80%;
 }
+
+/* ------------------------------------------------------------ v2: courses + house rules */
+
+.mode-row {
+  flex-wrap: wrap;
+}
+
+.mode-row .btn {
+  flex: 1 1 calc(50% - 8px);
+}
+
+.rules {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--cream);
+  border: 3px solid var(--ink);
+  border-radius: 16px;
+  padding: 10px 12px;
+  box-shadow: 0 4px 0 var(--ink);
+}
+
+.rule-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.rule-row.col {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.rule-label {
+  font-size: 17px;
+  text-align: left;
+}
+
+.rule-label small {
+  display: block;
+  font-family: system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.6;
+}
+
+.seg {
+  display: flex;
+  gap: 6px;
+}
+
+.rule-row.col .seg .seg-btn {
+  flex: 1;
+}
+
+.seg-btn {
+  font-size: 16px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+.seg-btn.on {
+  background: #ffd23f;
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+.rules-note {
+  font-size: 14px;
+  background: rgba(43, 29, 58, 0.08);
+  border-radius: 10px;
+  padding: 4px 10px;
+}
+
+.scores td.pick {
+  color: #8a6a12;
+  background: repeating-linear-gradient(45deg, rgba(255, 210, 63, 0.35) 0 4px, transparent 4px 8px);
+}
+
+.scores td.blank {
+  background: transparent;
+  border-color: transparent;
+}
+
+.table-wrap + .table-wrap {
+  margin-top: 6px;
+}
+
+.legend {
+  font-family: system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.7;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pick-key {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid rgba(43, 29, 58, 0.4);
+  background: repeating-linear-gradient(45deg, rgba(255, 210, 63, 0.6) 0 3px, transparent 3px 6px);
+}

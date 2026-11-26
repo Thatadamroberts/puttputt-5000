@@ -3,18 +3,26 @@ import type { HoleDef } from './types';
 import { HOLES } from './holes';
 import { THEMES } from './themes';
 import { MAX_SHOT_SPEED, World, type WorldEvent } from './world';
-import { Renderer, type Aim } from './render';
+import { Renderer, type Aim, type TouchMark } from './render';
 import { Fx } from './fx';
 import { audio, haptic } from './audio';
 import type { UI } from './ui';
 
-export const MAX_STROKES = 6;
-export const PICKUP_SCORE = 7;
+export interface Rules {
+  /** Add +1 stroke for water / lava / black hole / falling off. */
+  penalties: boolean;
+  /** Max strokes before a player is picked up; null = no limit. */
+  maxStrokes: number | null;
+}
+
+export const DEFAULT_RULES: Rules = { penalties: true, maxStrokes: 6 };
+export const MAX_STROKE_CHOICES: (number | null)[] = [6, 8, 10, 15, null];
 
 export interface Player {
   name: string;
   color: string;
   scores: (number | null)[];
+  pickedUp: boolean[];
   strokes: number;
   done: boolean;
   teed: boolean;
@@ -47,6 +55,9 @@ export class Game {
   current = 0;
   t = 0;
   aim: Aim | null = null;
+  rules: Rules = { ...DEFAULT_RULES };
+  private touchMark: TouchMark | null = null;
+  private touchFade = 0;
   private drag: { id: number; sx: number; sy: number; x: number; y: number } | null = null;
   private inputLockUntil = 0;
   private endTimer = 0;
@@ -72,8 +83,16 @@ export class Game {
 
   // ------------------------------------------------------------ match flow
 
-  startMatch(players: { name: string; color: string }[], holes: HoleDef[]) {
-    this.players = players.map((p) => ({ ...p, scores: holes.map(() => null), strokes: 0, done: false, teed: false }));
+  /** Score recorded when a player is picked up at the stroke limit. */
+  get pickupScore(): number {
+    return (this.rules.maxStrokes ?? 0) + 1;
+  }
+
+  startMatch(players: { name: string; color: string }[], holes: HoleDef[], rules: Rules = DEFAULT_RULES) {
+    this.rules = { ...rules };
+    this.players = players.map((p) => ({
+      ...p, scores: holes.map(() => null), pickedUp: holes.map(() => false), strokes: 0, done: false, teed: false,
+    }));
     this.holes = holes;
     this.holeIdx = 0;
     this.current = 0;
@@ -107,7 +126,10 @@ export class Game {
   }
 
   restartHole() {
-    for (const p of this.players) p.scores[this.holeIdx] = null;
+    for (const p of this.players) {
+      p.scores[this.holeIdx] = null;
+      p.pickedUp[this.holeIdx] = false;
+    }
     this.startHole();
   }
 
@@ -157,9 +179,11 @@ export class Game {
 
   private endShot() {
     const p = this.players[this.current];
-    if (!p.done && p.strokes >= MAX_STROKES) {
+    const max = this.rules.maxStrokes;
+    if (!p.done && max !== null && p.strokes >= max) {
       p.done = true;
-      p.scores[this.holeIdx] = PICKUP_SCORE;
+      p.scores[this.holeIdx] = this.pickupScore;
+      p.pickedUp[this.holeIdx] = true;
       const b = this.world.balls[this.current];
       this.fx.popup('MAX STROKES!', b.pos.x, b.pos.y - 24, '#ff8c42', 24);
       this.fx.ring(b.pos.x, b.pos.y, '#ffffff', 26);
@@ -234,7 +258,7 @@ export class Game {
         haptic(20);
         break;
       case 'hazard': {
-        const penalty = isShooter && this.phase === 'rolling';
+        const penalty = this.rules.penalties && isShooter && this.phase === 'rolling';
         if (penalty && owner) owner.strokes++;
         const suffix = penalty ? ' +1' : '';
         if (e.kind === 'water') {
@@ -246,6 +270,11 @@ export class Game {
           fx.burst(e.x, e.y, 26, '#ff7a1a', 160, 3, 0.8);
           fx.burst(e.x, e.y, 10, '#333333', 60, 4, 1);
           fx.popup(`TOASTY!${suffix}`, e.x, e.y - 20, '#ffb13a', 26);
+        } else if (e.kind === 'void') {
+          audio.play('whoosh');
+          fx.ring(e.x, e.y, '#ffffff', 30, 0.7);
+          fx.burst(e.x, e.y, 14, '#ffffff', 90, 3, 0.8);
+          fx.popup(`BYE BYE!${suffix}`, e.x, e.y - 20, '#ffffff', 26);
         } else {
           audio.play('zap');
           fx.ring(e.x, e.y, '#c77dff', 40, 0.8);
@@ -324,6 +353,11 @@ export class Game {
     this.world.step(dt);
     for (const e of this.world.drainEvents()) if (this.phase !== 'idle') this.onEvent(e);
     this.fx.update(dt);
+    if (this.touchMark && !this.drag) {
+      this.touchFade -= dt;
+      this.touchMark.alpha = Math.max(0, Math.min(1, this.touchFade / 0.8));
+      if (this.touchFade <= 0) this.touchMark = null;
+    }
 
     if (this.phase === 'rolling' && this.world.allAtRest()) this.endShot();
     // a moving obstacle shoved the waiting player's ball into the cup (it happens!)
@@ -346,6 +380,7 @@ export class Game {
       current: this.phase === 'aim' ? this.current : -1,
       aim: this.aim,
       showTurnRing: this.phase === 'aim',
+      touch: this.touchMark,
     });
   }
 
@@ -358,18 +393,22 @@ export class Game {
       const dx = this.drag.sx - this.drag.x;
       const dy = this.drag.sy - this.drag.y;
       const len = Math.hypot(dx, dy);
+      const color = this.players[this.current]?.color ?? '#ffffff';
       if (len < 8) {
         this.aim = null;
+        this.touchMark = { sx: this.drag.sx, sy: this.drag.sy, x: this.drag.x, y: this.drag.y, power: 0, alpha: 1, color };
         return;
       }
       const power = Math.min(1, (len - 8) / maxDrag());
       this.aim = { ball: this.current, dx: dx / len, dy: dy / len, power: Math.max(0.03, power) };
+      this.touchMark = { sx: this.drag.sx, sy: this.drag.sy, x: this.drag.x, y: this.drag.y, power: this.aim.power, alpha: 1, color };
     };
     canvas.addEventListener('pointerdown', (ev) => {
       audio.unlock();
       if (this.paused || this.phase !== 'aim' || this.t < this.inputLockUntil || this.drag) return;
       canvas.setPointerCapture(ev.pointerId);
       this.drag = { id: ev.pointerId, sx: ev.clientX, sy: ev.clientY, x: ev.clientX, y: ev.clientY };
+      this.touchMark = { sx: ev.clientX, sy: ev.clientY, x: ev.clientX, y: ev.clientY, power: 0, alpha: 1, color: this.players[this.current]?.color ?? '#fff' };
       this.ui.hideTurnBanner();
     });
     canvas.addEventListener('pointermove', (ev) => {
@@ -387,6 +426,8 @@ export class Game {
       const aim = this.aim;
       this.drag = null;
       this.aim = null;
+      // leave the marker on screen briefly, fading out
+      this.touchFade = cancel || !aim || aim.power < 0.05 ? 0.35 : 1.2;
       const ball = this.world.balls[this.current];
       if (cancel || !aim || aim.power < 0.05 || this.phase !== 'aim' || !ball.resting) return;
       this.shoot(aim.dx, aim.dy, aim.power);

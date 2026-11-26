@@ -25,7 +25,7 @@ export const FRICTION: Record<string, number> = {
   ice: 45,
 };
 
-export type HazardKind = 'water' | 'lava' | 'blackhole';
+export type HazardKind = 'water' | 'lava' | 'blackhole' | 'void';
 
 export type WorldEvent =
   | { type: 'wall'; ball: number; x: number; y: number; power: number }
@@ -247,7 +247,7 @@ export class World {
 
   isHazard(x: number, y: number): boolean {
     const z = this.zoneAt(x, y);
-    if (z && (z.type === 'water' || z.type === 'lava')) return true;
+    if (z && (z.type === 'water' || z.type === 'lava' || z.type === 'void')) return true;
     for (const bh of this.blackholes) if (Math.hypot(x - bh.x, y - bh.y) < bh.core) return true;
     return false;
   }
@@ -472,7 +472,7 @@ export class World {
     }
 
     // hazards
-    if (ztype === 'water' || ztype === 'lava') {
+    if (ztype === 'water' || ztype === 'lava' || ztype === 'void') {
       this.hazard(b, ztype);
       return;
     }
