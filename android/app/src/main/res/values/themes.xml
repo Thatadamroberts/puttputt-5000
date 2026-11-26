@@ -1,0 +1,9 @@
+<resources>
+    <color name="ink">#2B1D3A</color>
+    <color name="launcher_bg">#3FBF4F</color>
+    <style name="Theme.PuttPutt" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@drawable/splash</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@color/ink</item>
+    </style>
+</resources>

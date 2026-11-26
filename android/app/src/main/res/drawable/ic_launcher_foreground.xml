@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Golf ball + flag on a putting green. 108x108 adaptive-icon canvas, art kept inside the 66dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- green -->
+    <path android:fillColor="#2F9E44" android:pathData="M54,62m-30,0a30,12 0,1 1,60 0a30,12 0,1 1,-60 0" />
+    <path android:fillColor="#40C057" android:pathData="M54,61m-27,0a27,10 0,1 1,54 0a27,10 0,1 1,-54 0" />
+    <!-- cup -->
+    <path android:fillColor="#1B1B1B" android:pathData="M64,62m-6,0a6,2.6 0,1 1,12 0a6,2.6 0,1 1,-12 0" />
+    <!-- pole -->
+    <path android:fillColor="#FFFFFF" android:strokeColor="#2B1D3A" android:strokeWidth="1"
+        android:pathData="M63,26 L65,26 L65,62 L63,62 Z" />
+    <!-- flag -->
+    <path android:fillColor="#FF3E6C" android:strokeColor="#2B1D3A" android:strokeWidth="1.5"
+        android:pathData="M65,26 C71,24 75,30 81,28 L81,40 C75,42 71,36 65,38 Z" />
+    <!-- ball shadow -->
+    <path android:fillColor="#33000000" android:pathData="M45,72m-11,0a11,4 0,1 1,22 0a11,4 0,1 1,-22 0" />
+    <!-- ball -->
+    <path android:fillColor="#FFFFFF" android:strokeColor="#2B1D3A" android:strokeWidth="2"
+        android:pathData="M43,59m-12,0a12,12 0,1 1,24 0a12,12 0,1 1,-24 0" />
+    <path android:fillColor="#D9DEE5" android:pathData="M38,54m-1.6,0a1.6,1.6 0,1 1,3.2 0a1.6,1.6 0,1 1,-3.2 0" />
+    <path android:fillColor="#D9DEE5" android:pathData="M45,52m-1.6,0a1.6,1.6 0,1 1,3.2 0a1.6,1.6 0,1 1,-3.2 0" />
+    <path android:fillColor="#D9DEE5" android:pathData="M49,58m-1.6,0a1.6,1.6 0,1 1,3.2 0a1.6,1.6 0,1 1,-3.2 0" />
+    <path android:fillColor="#D9DEE5" android:pathData="M42,60m-1.6,0a1.6,1.6 0,1 1,3.2 0a1.6,1.6 0,1 1,-3.2 0" />
+    <path android:fillColor="#D9DEE5" android:pathData="M37,63m-1.6,0a1.6,1.6 0,1 1,3.2 0a1.6,1.6 0,1 1,-3.2 0" />
+    <path android:fillColor="#D9DEE5" android:pathData="M46,65m-1.6,0a1.6,1.6 0,1 1,3.2 0a1.6,1.6 0,1 1,-3.2 0" />
+</vector>
