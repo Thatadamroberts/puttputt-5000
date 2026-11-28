@@ -586,6 +586,297 @@ const neon: HoleDef = {
   ],
 };
 
+// ------------------------------------------------------------------ bonus nine
+
+const hex = (cx: number, cy: number, r: number): [number, number][] =>
+  Array.from({ length: 6 }, (_, i) => {
+    const a = -Math.PI / 2 + (i * Math.PI) / 3;
+    return [Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r)] as [number, number];
+  });
+
+const sq = (x: number, y: number, w: number, h = w): [number, number][] => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+
+const xmas: HoleDef = {
+  name: "Santa's Workshop",
+  theme: 'xmas',
+  par: 3,
+  tip: 'Ride the present conveyors, dodge the gift boxes… and pop down the chimney for a shortcut!',
+  tee: [120, 650],
+  cup: [290, 112],
+  outer: [[40, 700], [360, 700], [360, 50], [40, 50]],
+  zones: [
+    { type: 'conveyor', shape: { rect: [40, 520, 240, 40] }, dir: [1, 0], strength: 130 },
+    { type: 'conveyor', shape: { rect: [120, 330, 240, 40] }, dir: [-1, 0], strength: 130 },
+    { type: 'sand', shape: { circle: [290, 112, 42] } },
+    { type: 'sand', shape: { circle: [305, 625, 30] } },
+  ],
+  bumpers: [
+    { p: [80, 300], r: 13, style: 'present', color: '#2fdd6f', kick: 120 },
+    { p: [320, 200], r: 13, style: 'present', color: '#3b8cff', kick: 120 },
+    { p: [200, 460], r: 12, style: 'present', color: '#ffd23f', kick: 120 },
+  ],
+  obstacles: [
+    { type: 'mover', size: [30, 30], from: [90, 430], to: [310, 430], period: 3.0, style: 'gift' },
+    { type: 'mover', size: [30, 30], from: [310, 245], to: [90, 245], period: 3.6, phase: 0.4, style: 'gift' },
+    { type: 'spinner', c: [150, 150], len: 50, arms: 2, speed: 1.6, style: 'candycane' },
+    { type: 'portal', a: [330, 600], b: [85, 100], color: '#ff3e6c' },
+  ],
+  decor: [
+    { k: 'xmastree', x: 22, y: 160, s: 1.1 }, { k: 'xmastree', x: 378, y: 420 }, { k: 'stocking', x: 20, y: 360, c: '#e03131' },
+    { k: 'stocking', x: 380, y: 260, c: '#2f9e44' }, { k: 'presents', x: 22, y: 620 }, { k: 'reindeer', x: 375, y: 650, s: 0.8 },
+    { k: 'chimney', x: 330, y: 600 }, { k: 'fireplace', x: 85, y: 100 }, { k: 'snowflakes', x: 0, y: 0 }, { k: 'sleigh', x: 200, y: 22 },
+  ],
+};
+
+const street: HoleDef = {
+  name: 'Crazy Crossing',
+  theme: 'street',
+  par: 4,
+  tip: 'Look both ways! Cars and trucks will shove your ball. The manhole is a sneaky shortcut.',
+  tee: [200, 665],
+  cup: [300, 110],
+  outer: [[40, 700], [360, 700], [360, 40], [40, 40]],
+  zones: [
+    { type: 'water', shape: { rect: [40, 380, 320, 70] } },
+    { type: 'bridge', shape: { rect: [66, 376, 50, 78] } },
+    { type: 'bridge', shape: { rect: [284, 376, 50, 78] } },
+  ],
+  bumpers: [
+    { p: [80, 150], r: 11, style: 'hydrant', color: '#e03131' },
+    { p: [200, 160], r: 12, style: 'hydrant', color: '#ffd23f' },
+    { p: [330, 640], r: 12, style: 'pot', color: '#6c757d' },
+  ],
+  obstacles: [
+    { type: 'mover', size: [46, 26], from: [62, 540], to: [338, 540], period: 2.6, style: 'car' },
+    { type: 'mover', size: [70, 30], from: [325, 582], to: [75, 582], period: 3.4, phase: 0.3, style: 'truck' },
+    { type: 'mover', size: [46, 26], from: [338, 262], to: [62, 262], period: 2.2, phase: 0.5, style: 'car' },
+    { type: 'mover', size: [46, 26], from: [62, 304], to: [338, 304], period: 2.9, phase: 0.1, style: 'car' },
+    { type: 'portal', a: [200, 492], b: [200, 205], color: '#9aa0a6' },
+  ],
+  decor: [
+    { k: 'road', x: 200, y: 561 }, { k: 'road', x: 200, y: 283 }, { k: 'trafficlight', x: 22, y: 500 },
+    { k: 'trafficlight', x: 378, y: 230 }, { k: 'building', x: 20, y: 120, c: '#e8a87c' }, { k: 'building', x: 380, y: 620, c: '#85c1e9' },
+    { k: 'building', x: 20, y: 650, c: '#c39bd3' }, { k: 'building', x: 380, y: 90, c: '#f7dc6f' }, { k: 'manhole', x: 200, y: 492 },
+    { k: 'pigeon', x: 120, y: 30 }, { k: 'pigeon', x: 300, y: 712 },
+  ],
+};
+
+const zen: HoleDef = {
+  name: 'Cherry Blossom Garden',
+  theme: 'zen',
+  par: 3,
+  tip: 'Hop the stepping stones across the koi pond, or take the long way round. Breathe…',
+  tee: [200, 652],
+  cup: [200, 118],
+  outer: [[70, 700], [330, 700], [360, 670], [360, 80], [330, 50], [70, 50], [40, 80], [40, 670]],
+  walls: [
+    { a: [40, 250], b: [150, 250], style: 'bamboo' },
+    { a: [250, 560], b: [360, 560], style: 'bamboo' },
+  ],
+  zones: [
+    { type: 'water', shape: { poly: [[100, 330], [160, 298], [250, 304], [305, 345], [300, 425], [235, 464], [140, 456], [95, 410]] } },
+    { type: 'bridge', shape: { circle: [200, 300, 22] } },
+    { type: 'bridge', shape: { circle: [196, 338, 22] } },
+    { type: 'bridge', shape: { circle: [204, 376, 22] } },
+    { type: 'bridge', shape: { circle: [196, 414, 22] } },
+    { type: 'bridge', shape: { circle: [202, 452, 22] } },
+    { type: 'sand', shape: { circle: [110, 575, 34] } },
+    { type: 'sand', shape: { circle: [300, 205, 34] } },
+  ],
+  bumpers: [
+    { p: [330, 480], r: 13, style: 'lantern', color: '#9a9a8a' },
+    { p: [70, 190], r: 13, style: 'lantern', color: '#9a9a8a' },
+  ],
+  decor: [
+    { k: 'torii', x: 200, y: 30 }, { k: 'sakura', x: 22, y: 140, s: 1.1 }, { k: 'sakura', x: 380, y: 330 },
+    { k: 'sakura', x: 22, y: 520, s: 1.2 }, { k: 'sakura', x: 380, y: 640 }, { k: 'koi', x: 142, y: 385 }, { k: 'koi', x: 260, y: 378 },
+    { k: 'bonsai', x: 378, y: 160 }, { k: 'rock', x: 22, y: 340 }, { k: 'petals', x: 0, y: 0 },
+  ],
+};
+
+const kitchen: HoleDef = {
+  name: 'Kitchen Chaos',
+  theme: 'kitchen',
+  par: 4,
+  tip: 'Hot stuff! Stay off the burners, beware the blender and the runaway meatball. The butter is slippery!',
+  tee: [200, 665],
+  cup: [200, 100],
+  outer: [[40, 700], [360, 700], [360, 40], [40, 40]],
+  walls: [{ a: [130, 600], b: [270, 600], style: 'plank' }],
+  zones: [
+    { type: 'lava', shape: { circle: [105, 515, 30] } },
+    { type: 'lava', shape: { circle: [295, 515, 30] } },
+    { type: 'lava', shape: { circle: [200, 300, 30] } },
+    { type: 'mud', shape: { circle: [305, 645, 28] } },
+    { type: 'ice', shape: { rect: [60, 228, 280, 34] } },
+  ],
+  bumpers: [
+    { p: [88, 362], r: 14, style: 'pot', color: '#9aa5b1' },
+    { p: [312, 362], r: 14, style: 'pot', color: '#e8590c' },
+    { p: [300, 120], r: 12, style: 'tomato', color: '#e03131', kick: 120 },
+  ],
+  obstacles: [
+    { type: 'spinner', c: [200, 425], len: 50, arms: 3, speed: 2.4, style: 'blender' },
+    { type: 'boulder', r: 15, from: [70, 195], to: [330, 195], period: 3.6, style: 'meatball' },
+  ],
+  decor: [
+    { k: 'chefhat', x: 200, y: 22 }, { k: 'fridge', x: 22, y: 150 }, { k: 'plate', x: 380, y: 220 },
+    { k: 'cutlery', x: 380, y: 420 }, { k: 'cheese', x: 22, y: 420 }, { k: 'pizza', x: 380, y: 620 },
+    { k: 'steam', x: 105, y: 505 }, { k: 'steam', x: 295, y: 505 }, { k: 'steam', x: 200, y: 290 }, { k: 'cupcake', x: 22, y: 640 },
+  ],
+};
+
+const hive: HoleDef = {
+  name: 'Honeycomb Hive',
+  theme: 'hive',
+  par: 3,
+  tip: 'Weave through the honeycomb, mind the buzzing bees, and don\'t get stuck in the honey!',
+  tee: [200, 660],
+  cup: [200, 100],
+  outer: [[110, 700], [290, 700], [360, 620], [360, 130], [290, 50], [110, 50], [40, 130], [40, 620]],
+  islands: [
+    { pts: hex(110, 232, 24), style: 'hex' }, { pts: hex(200, 232, 24), style: 'hex' }, { pts: hex(290, 232, 24), style: 'hex' },
+    { pts: hex(155, 322, 24), style: 'hex' }, { pts: hex(245, 322, 24), style: 'hex' },
+    { pts: hex(110, 412, 24), style: 'hex' }, { pts: hex(200, 412, 24), style: 'hex' }, { pts: hex(290, 412, 24), style: 'hex' },
+    { pts: hex(155, 502, 24), style: 'hex' }, { pts: hex(245, 502, 24), style: 'hex' },
+  ],
+  zones: [
+    { type: 'mud', shape: { circle: [300, 600, 26] } },
+    { type: 'mud', shape: { circle: [95, 150, 24] } },
+  ],
+  bumpers: [
+    { p: [325, 160], r: 12, style: 'flower', color: '#ff6fb5', kick: 120 },
+    { p: [75, 570], r: 12, style: 'flower', color: '#b88cff', kick: 120 },
+  ],
+  obstacles: [
+    { type: 'mover', size: [24, 20], from: [70, 277], to: [330, 277], period: 2.8, style: 'bee' },
+    { type: 'mover', size: [24, 20], from: [330, 457], to: [70, 457], period: 3.2, phase: 0.3, style: 'bee' },
+  ],
+  decor: [
+    { k: 'beehive', x: 22, y: 90 }, { k: 'beeflying', x: 200, y: 26 }, { k: 'beeflying', x: 380, y: 400 },
+    { k: 'sunflower', x: 22, y: 380 }, { k: 'sunflower', x: 378, y: 620 }, { k: 'honeypot', x: 378, y: 120 },
+    { k: 'honeypot', x: 22, y: 660 }, { k: 'flowers', x: 380, y: 280 },
+  ],
+};
+
+const lab: HoleDef = {
+  name: 'Mad Science Lab',
+  theme: 'lab',
+  par: 4,
+  tip: 'Laser fences blink on and off. Time it right! Slime is sticky; the teleporter is… experimental.',
+  tee: [200, 650],
+  cup: [290, 110],
+  outer: [[40, 700], [360, 700], [360, 40], [40, 40]],
+  islands: [
+    { pts: sq(40, 470, 210, 25), style: 'lab' },
+    { pts: sq(150, 260, 210, 25), style: 'lab' },
+  ],
+  zones: [
+    { type: 'mud', shape: { circle: [120, 395, 30] } },
+    { type: 'mud', shape: { circle: [300, 600, 26] } },
+  ],
+  bumpers: [
+    { p: [300, 385], r: 12, style: 'testtube', color: '#7dff5a', kick: 110 },
+    { p: [90, 180], r: 12, style: 'testtube', color: '#ff5ec4', kick: 110 },
+  ],
+  obstacles: [
+    { type: 'laser', a: [250, 482], b: [360, 482], period: 2.4, duty: 0.5, color: '#ff2b2b' },
+    { type: 'laser', a: [40, 272], b: [150, 272], period: 2.8, duty: 0.5, phase: 0.3, color: '#ff2b2b' },
+    { type: 'laser', a: [150, 165], b: [250, 165], period: 2.0, duty: 0.45, phase: 0.6, color: '#2bffef' },
+    { type: 'portal', a: [80, 610], b: [300, 345], color: '#7dff5a' },
+  ],
+  decor: [
+    { k: 'tesla', x: 22, y: 120 }, { k: 'tesla', x: 378, y: 560 }, { k: 'beaker', x: 380, y: 230, c: '#7dff5a' },
+    { k: 'beaker', x: 22, y: 420, c: '#ff5ec4' }, { k: 'brainjar', x: 380, y: 400 }, { k: 'monitor', x: 22, y: 640 },
+    { k: 'warning', x: 200, y: 20 },
+  ],
+};
+
+const tornado: HoleDef = {
+  name: 'Tornado Alley',
+  theme: 'tornado',
+  par: 3,
+  tip: 'A twister has touched down! It\'ll swirl your ball around and fling it out of the eye. Use it… or avoid it!',
+  tee: [200, 652],
+  cup: [200, 118],
+  outer: [[40, 700], [360, 700], [360, 50], [40, 50]],
+  walls: [
+    { a: [40, 520], b: [130, 520], style: 'fence' },
+    { a: [270, 520], b: [360, 520], style: 'fence' },
+  ],
+  zones: [{ type: 'mud', shape: { circle: [95, 290, 26] } }],
+  bumpers: [
+    { p: [90, 600], r: 14, style: 'haybale', color: '#f2c14e' },
+    { p: [310, 600], r: 14, style: 'haybale', color: '#f2c14e' },
+    { p: [310, 210], r: 14, style: 'haybale', color: '#f2c14e' },
+  ],
+  obstacles: [{ type: 'vortex', c: [200, 360], R: 118, spin: 1100, pull: 240, eye: 14 }],
+  decor: [
+    { k: 'barn', x: 200, y: 24 }, { k: 'flyingcow', x: 200, y: 360 }, { k: 'windmillfarm', x: 22, y: 150 },
+    { k: 'fencepost', x: 380, y: 300 }, { k: 'haybale', x: 22, y: 440 }, { k: 'haybale', x: 378, y: 660 },
+    { k: 'debris', x: 0, y: 0 },
+  ],
+};
+
+const rock: HoleDef = {
+  name: 'Rock Concert',
+  theme: 'rock',
+  par: 4,
+  tip: 'Turn it up to eleven! The speakers boom to the beat, the drum pads launch you, and the crowd will surf you sideways.',
+  tee: [200, 665],
+  cup: [200, 100],
+  outer: [[40, 700], [360, 700], [360, 40], [40, 40]],
+  zones: [
+    { type: 'bridge', shape: { rect: [60, 46, 280, 118] } },
+    { type: 'conveyor', shape: { rect: [40, 560, 320, 46] }, dir: [1, 0], strength: 120 },
+    { type: 'conveyor', shape: { rect: [40, 185, 200, 40] }, dir: [-1, 0], strength: 110 },
+    { type: 'boost', shape: { rect: [182, 480, 36, 40] }, dir: [0, -1], strength: 1200 },
+    { type: 'boost', shape: { rect: [300, 300, 40, 36] }, dir: [-1, -0.4], strength: 1000 },
+  ],
+  bumpers: [
+    { p: [88, 260], r: 16, style: 'speaker', color: '#222222', kick: 260 },
+    { p: [312, 250], r: 16, style: 'speaker', color: '#222222', kick: 260 },
+    { p: [88, 450], r: 16, style: 'speaker', color: '#222222', kick: 260 },
+    { p: [312, 450], r: 16, style: 'speaker', color: '#222222', kick: 260 },
+  ],
+  obstacles: [{ type: 'spinner', c: [200, 365], len: 58, arms: 2, speed: 1.8, style: 'guitar' }],
+  decor: [
+    { k: 'amp', x: 22, y: 110 }, { k: 'amp', x: 378, y: 110 }, { k: 'drumkit', x: 22, y: 640 }, { k: 'guitar', x: 378, y: 600 },
+    { k: 'crowd', x: 0, y: 0 }, { k: 'spotlight', x: 70, y: 40, over: true, c: '#ff5ec4' },
+    { k: 'spotlight', x: 330, y: 40, over: true, c: '#5effe1' }, { k: 'mic', x: 200, y: 52 },
+  ],
+};
+
+const toy: HoleDef = {
+  name: 'Toy Box Town',
+  theme: 'toy',
+  par: 4,
+  tip: 'THE BONUS FINALE! All aboard: dodge the toy train looping the track, bounce off the rubber ducks and get past the spinning top.',
+  tee: [200, 665],
+  cup: [200, 105],
+  outer: [[40, 700], [360, 700], [360, 40], [40, 40]],
+  islands: [
+    { pts: sq(172, 335, 56, 56), style: 'block' },
+    { pts: sq(52, 560, 40, 40), style: 'block' },
+    { pts: sq(308, 140, 40, 40), style: 'block' },
+  ],
+  bumpers: [
+    { p: [130, 610], r: 13, style: 'duck', color: '#ffd23f', kick: 140 },
+    { p: [270, 185], r: 13, style: 'duck', color: '#ffd23f', kick: 140 },
+    { p: [100, 140], r: 12, style: 'ball', color: '#3b8cff', kick: 180 },
+  ],
+  obstacles: [
+    { type: 'train', path: [[85, 250], [315, 250], [315, 480], [85, 480]], speed: 95, cars: 4, r: 11, gap: 27 },
+    { type: 'spinner', c: [200, 570], len: 44, arms: 3, speed: 2.4, style: 'top' },
+  ],
+  decor: [
+    { k: 'teddy', x: 22, y: 120 }, { k: 'soldier', x: 378, y: 330 }, { k: 'crayons', x: 22, y: 420 },
+    { k: 'rockinghorse', x: 378, y: 640, s: 0.9 }, { k: 'abcblock', x: 378, y: 80, c: '#ff3e6c' },
+    { k: 'abcblock', x: 22, y: 680, c: '#2fdd6f' }, { k: 'kite', x: 22, y: 300 },
+  ],
+};
+
 export const FRONT9: HoleDef[] = [meadow, windmill, pirate, candy, haunted, volcano, space, jungle, carnival];
 export const BACK9: HoleDef[] = [persian, desert, arctic, reef, western, factory, castle, sky, neon];
-export const HOLES: HoleDef[] = [...FRONT9, ...BACK9];
+export const BONUS9: HoleDef[] = [xmas, street, zen, kitchen, hive, lab, tornado, rock, toy];
+export const HOLES: HoleDef[] = [...FRONT9, ...BACK9, ...BONUS9];

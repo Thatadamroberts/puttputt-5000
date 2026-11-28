@@ -1,11 +1,12 @@
 # ⛳ Putt Putt 5000
 
 A wacky, two-player mini golf game for Android phones. Pass the phone back and forth
-and battle across **18 themed holes** packed with windmills, pirate ships, ghost portals,
+and battle across **27 themed holes** packed with windmills, pirate ships, ghost portals,
 lava, black holes, chomping dinosaurs, a Persian paradise garden, pyramids, penguins, a castle siege,
-floating sky islands and a neon pinball palace.
+floating sky islands, a neon pinball palace, Santa's workshop, rush-hour traffic, laser fences,
+a tornado and a toy train.
 
-<img src="docs/preview-dino-jungle.png" width="280" alt="Dino Jungle hole mid-shot"> <img src="docs/preview-persian-garden.png" width="280" alt="Persian Paradise Garden hole">
+<img src="docs/preview-dino-jungle.png" width="260" alt="Dino Jungle hole mid-shot"> <img src="docs/preview-persian-garden.png" width="260" alt="Persian Paradise Garden hole"> <img src="docs/preview-toy-box.png" width="260" alt="Toy Box Town hole">
 
 **Just want to play?** Grab [`release/PuttPutt5000.apk`](release/PuttPutt5000.apk), copy it to an Android 7.0+ phone and open it.
 
@@ -31,6 +32,15 @@ floating sky islands and a neon pinball palace.
 | 16 | 🏰 Castle Siege | 4 | Moat and drawbridge, a timed portcullis, catapult boulders, a patrolling knight (and a dragon) |
 | 17 | 🎈 Sky Islands | 3 | Floating islands over open sky, wobbly plank bridges and gusts of wind |
 | 18 | 🕹️ Neon Pinball Palace | 4 | Grand finale: a neon pinball table with kick bumpers, boost lanes, a spinner and warp holes |
+| 19 | 🎄 Santa's Workshop | 3 | Present conveyor belts, sliding gift boxes, a candy-cane spinner and a chimney shortcut |
+| 20 | 🚗 Crazy Crossing | 4 | Two busy roads of cars and trucks that shove your ball, a river with bridges, a manhole portal |
+| 21 | 🌸 Cherry Blossom Garden | 3 | Koi pond with stepping stones, raked sand, bamboo walls, stone lanterns, falling petals |
+| 22 | 🍳 Kitchen Chaos | 4 | Red-hot burners, a blender, a runaway meatball, sticky syrup and a butter slick |
+| 23 | 🐝 Honeycomb Hive | 3 | Weave through honeycomb cells past buzzing bees and honey puddles |
+| 24 | 🧪 Mad Science Lab | 4 | Laser fences that blink on and off, bubbling slime, a teleporter |
+| 25 | 🌪️ Tornado Alley | 3 | A twister that swirls your ball around and flings it out of the eye |
+| 26 | 🎸 Rock Concert | 4 | Speakers that boom to the beat, drum-pad boosters, crowd surfing |
+| 27 | 🚂 Toy Box Town | 4 | Bonus finale: a toy train looping its track, ABC blocks, rubber ducks, a spinning top |
 
 ## How to play
 
@@ -41,7 +51,7 @@ floating sky islands and a neon pinball palace.
 * Water, lava, black holes and open sky put the ball back where it was hit and cost **+1 stroke**.
 * At most 6 shots per hole by default; after that you're picked up and score 7. The best score on a hole tees off first on the next one.
 * **House Rules** (setup screen): turn **penalty strokes** on/off, and set the **max shots per hole** to 6, 8, 10, 15 or no limit.
-* 1–4 players. Courses: **Front 9**, **Back 9**, **Full 18**, or **Quick 3** (random holes). Lowest total wins;
+* 1–4 players. Courses: **Front 9**, **Back 9**, **Bonus 9**, **Full 27**, or **Quick 3** (random holes). Lowest total wins;
   course records are kept for each course (standard rules only).
 
 ## Project layout
@@ -49,7 +59,7 @@ floating sky islands and a neon pinball palace.
 ```
 game/      TypeScript + HTML5 Canvas game (Vite). All art and sound are generated in code, with no image or audio files.
   src/world.ts    deterministic physics (sub-stepped, kinematic obstacles, hazards, cup capture)
-  src/holes.ts    the 18 hole designs (data)
+  src/holes.ts    the 27 hole designs (data)
   src/render.ts   renderer (cached static layer + animated layer), decor.ts for props
   src/game.ts     turns, scoring, input; ui.ts for menus/HUD; audio.ts synth SFX + music
   test/           physics unit tests + a brute-force "robot golfer" that proves every hole can be holed

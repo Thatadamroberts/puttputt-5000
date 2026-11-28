@@ -104,6 +104,39 @@ export interface ObstacleState {
   k: number; // closedness for jaws / solid flag for windmill
   segs: Seg[];
   circs: Circ[];
+  /** Train car poses for rendering. */
+  cars?: { x: number; y: number; a: number }[];
+}
+
+/** Is a laser fence on at time t? */
+export function laserOn(t: number, period: number, duty = 0.5, phase = 0): boolean {
+  let u = (t / period + phase) % 1;
+  if (u < 0) u += 1;
+  return u < duty;
+}
+
+/** Point and heading at distance s along a closed polyline. */
+export function alongPath(path: Pt[], lens: number[], total: number, s: number): { x: number; y: number; a: number } {
+  let d = ((s % total) + total) % total;
+  for (let i = 0; i < path.length; i++) {
+    const L = lens[i];
+    if (d <= L || i === path.length - 1) {
+      const [ax, ay] = path[i];
+      const [bx, by] = path[(i + 1) % path.length];
+      const k = L > 0 ? Math.min(1, d / L) : 0;
+      return { x: ax + (bx - ax) * k, y: ay + (by - ay) * k, a: Math.atan2(by - ay, bx - ax) };
+    }
+    d -= L;
+  }
+  return { x: path[0][0], y: path[0][1], a: 0 };
+}
+
+export function pathLengths(path: Pt[]): { lens: number[]; total: number } {
+  const lens = path.map((p, i) => {
+    const q = path[(i + 1) % path.length];
+    return Math.hypot(q[0] - p[0], q[1] - p[1]);
+  });
+  return { lens, total: lens.reduce((a, b) => a + b, 0) };
 }
 
 export function shapeContains(shape: Shape): (x: number, y: number) => boolean {
@@ -177,6 +210,7 @@ export class World {
   obstacles: ObstacleState[] = [];
   portals: { ax: number; ay: number; bx: number; by: number; r: number }[] = [];
   blackholes: { x: number; y: number; R: number; core: number; strength: number }[] = [];
+  vortices: { x: number; y: number; R: number; spin: number; pull: number; eye: number }[] = [];
   events: WorldEvent[] = [];
   cup: V;
   rollTime = 0;
@@ -210,6 +244,8 @@ export class World {
         this.portals.push({ ax: o.a[0], ay: o.a[1], bx: o.b[0], by: o.b[1], r: o.r ?? 16 });
       } else if (o.type === 'blackhole') {
         this.blackholes.push({ x: o.c[0], y: o.c[1], R: o.R, core: o.core, strength: o.strength });
+      } else if (o.type === 'vortex') {
+        this.vortices.push({ x: o.c[0], y: o.c[1], R: o.R, spin: o.spin, pull: o.pull, eye: o.eye ?? 14 });
       }
       this.obstacles.push({ def: o, x: 0, y: 0, angle: 0, k: 0, segs: [], circs: [] });
     }
@@ -377,6 +413,25 @@ export class World {
           o.segs.push(seg(d.b, [d.b[0] + (mx - d.b[0]) * reach, d.b[1] + (my - d.b[1]) * reach], 'mover', 0.5, 6));
           break;
         }
+        case 'laser': {
+          const on = laserOn(t, d.period, d.duty ?? 0.5, d.phase ?? 0);
+          o.k = on ? 1 : 0;
+          o.angle = ((((t / d.period + (d.phase ?? 0)) % 1) + 1) % 1); // cycle position, for the warning flicker
+          if (on) o.segs.push(seg(d.a, d.b, 'mover', 0.85, 4));
+          break;
+        }
+        case 'train': {
+          const { lens, total } = pathLengths(d.path);
+          const gap = d.gap ?? d.r * 2.5;
+          const head = t * d.speed + (d.phase ?? 0) * total;
+          o.cars = [];
+          for (let i = 0; i < d.cars; i++) {
+            const p = alongPath(d.path, lens, total, head - i * gap);
+            o.cars.push(p);
+            o.circs.push({ x: p.x, y: p.y, vx: 0, vy: 0, r: d.r, e: 0.6, kick: 30, kind: 'mover', index: -1 });
+          }
+          break;
+        }
         default:
           break;
       }
@@ -514,6 +569,31 @@ export class World {
           break;
       }
     }
+    let windX = 0;
+    let windY = 0;
+    for (const v of this.vortices) {
+      const dx = b.pos.x - v.x;
+      const dy = b.pos.y - v.y;
+      const d = Math.hypot(dx, dy) || 1e-6;
+      if (d < v.R) {
+        if (d < v.eye) {
+          // the eye of the storm flings you out
+          const sp = Math.max(320, Math.hypot(b.vel.x, b.vel.y));
+          const a = Math.atan2(dy, dx) + v.spin * 0.002;
+          b.vel.x = Math.cos(a) * sp;
+          b.vel.y = Math.sin(a) * sp;
+          b.resting = false;
+          b.pos.x = v.x + Math.cos(a) * (v.eye + 1);
+          b.pos.y = v.y + Math.sin(a) * (v.eye + 1);
+          this.events.push({ type: 'bumper', ball: b.id, x: b.pos.x, y: b.pos.y, power: sp });
+        } else {
+          // only grabs moving balls (scaled by speed), so a slowed ball can still settle
+          const f = (1 - d / v.R) * Math.min(1, Math.hypot(b.vel.x, b.vel.y) / 140);
+          windX += (-dy / d) * v.spin * f - (dx / d) * v.pull * f;
+          windY += (dx / d) * v.spin * f - (dy / d) * v.pull * f;
+        }
+      }
+    }
     for (const bh of this.blackholes) {
       const dx = bh.x - b.pos.x;
       const dy = bh.y - b.pos.y;
@@ -543,8 +623,8 @@ export class World {
       b.resting = false;
     }
 
-    b.vel.x += ax * h;
-    b.vel.y += ay * h;
+    b.vel.x += (ax + windX) * h;
+    b.vel.y += (ay + windY) * h;
     const sp = Math.hypot(b.vel.x, b.vel.y);
     const dec = friction * h;
     if (sp <= dec) {

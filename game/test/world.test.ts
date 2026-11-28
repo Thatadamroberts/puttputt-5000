@@ -87,6 +87,43 @@ describe('ball physics', () => {
     expect(w.balls[0].pos).toEqual({ x: 200, y: 500 });
   });
 
+  it('a laser fence blocks only while it is on', () => {
+    const laser = { type: 'laser' as const, a: [50, 400] as [number, number], b: [350, 400] as [number, number], period: 10, duty: 0.5 };
+    // on for t in [0,5): the ball bounces back
+    const on = new World(box({ cup: [80, 80], obstacles: [laser] }), 1);
+    on.placeBall(0, 200, 500);
+    on.shoot(0, 0, -400);
+    run(on, 4);
+    expect(on.balls[0].pos.y).toBeGreaterThan(400);
+    // off for t in [5,10): the ball passes straight through
+    const off = new World(box({ cup: [80, 80], obstacles: [laser] }), 1);
+    off.setTime(5.1);
+    off.placeBall(0, 200, 500);
+    off.shoot(0, 0, -400);
+    run(off, 3);
+    expect(off.balls[0].pos.y).toBeLessThan(400);
+  });
+
+  it('a tornado bends a straight shot', () => {
+    const w = new World(box({ cup: [80, 80], obstacles: [{ type: 'vortex', c: [200, 380], R: 118, spin: 1100, pull: 240 }] }), 1);
+    w.placeBall(0, 230, 600);
+    w.shoot(0, 0, -450);
+    run(w, 25);
+    expect(Math.abs(w.balls[0].pos.x - 230)).toBeGreaterThan(25);
+    expect(w.balls[0].resting).toBe(true);
+  });
+
+  it('the toy train shoves a resting ball', () => {
+    const w = new World(box({ cup: [80, 80], obstacles: [{ type: 'train', path: [[100, 300], [300, 300], [300, 500], [100, 500]], speed: 100, cars: 3, r: 11 }] }), 1);
+    w.placeBall(0, 200, 300); // sitting on the track ahead of the engine
+    let moved = false;
+    for (let i = 0; i < 60 * 4; i++) {
+      w.step(1 / 60);
+      if (!w.balls[0].resting) moved = true;
+    }
+    expect(moved).toBe(true);
+  });
+
   it('balls knock each other', () => {
     const w = new World(box({ cup: [80, 80] }), 2);
     w.placeBall(0, 200, 600);
