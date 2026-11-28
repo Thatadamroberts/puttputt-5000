@@ -7,6 +7,7 @@ import { Renderer, type Aim, type TouchMark } from './render';
 import { Fx } from './fx';
 import { audio, haptic } from './audio';
 import type { UI } from './ui';
+import { ReplayPlayer, earnsReplay, type ReplayEvent, type ReplayFrame } from './replay';
 
 export interface Rules {
   /** Add +1 stroke for water / lava / black hole / falling off. */
@@ -28,7 +29,7 @@ export interface Player {
   teed: boolean;
 }
 
-type Phase = 'idle' | 'intro' | 'aim' | 'rolling' | 'holeEnd' | 'final';
+type Phase = 'idle' | 'intro' | 'aim' | 'rolling' | 'replay' | 'holeEnd' | 'final';
 
 export function scoreLabel(strokes: number, par: number): { text: string; color: string; big: boolean } {
   if (strokes === 1) return { text: 'HOLE IN ONE!', color: '#ffd23f', big: true };
@@ -57,6 +58,12 @@ export class Game {
   aim: Aim | null = null;
   rules: Rules = { ...DEFAULT_RULES };
   private touchMark: TouchMark | null = null;
+  /** Frames of the shot in flight, kept so a great shot can be replayed. */
+  private rec: { frames: ReplayFrame[]; events: ReplayEvent[] } | null = null;
+  private pendingReplay: { focus: number; title: string; color: string; name: string } | null = null;
+  replay: ReplayPlayer | null = null;
+  /** Use the 2D replay even when WebGL works (?replay2d in the URL). */
+  force2dReplay = typeof location !== 'undefined' && new URLSearchParams(location.search).has('replay2d');
   private touchFade = 0;
   private drag: { id: number; sx: number; sy: number; x: number; y: number } | null = null;
   private inputLockUntil = 0;
@@ -168,6 +175,8 @@ export class Game {
     p.strokes++;
     this.phase = 'rolling';
     this.shotHadTeleport = false;
+    this.pendingReplay = null;
+    this.rec = { frames: [this.snapshot()], events: [] };
     this.aim = null;
     audio.play('putt', 0.4 + power);
     haptic(12 + Math.round(power * 25));
@@ -177,7 +186,37 @@ export class Game {
     this.ui.updateHud();
   }
 
+  private snapshot(): ReplayFrame {
+    return {
+      t: this.world.t,
+      balls: this.world.balls.map((b) => ({ x: b.pos.x, y: b.pos.y, state: b.state, timer: b.timer, spin: b.spin })),
+    };
+  }
+
   private endShot() {
+    const pending = this.pendingReplay;
+    const rec = this.rec;
+    this.pendingReplay = null;
+    this.rec = null;
+    if (pending && rec && rec.frames.length > 2) {
+      // let the 2D celebration land for a beat, then roll the instant replay
+      this.phase = 'replay';
+      this.ui.hideTurnBanner();
+      const data = { hole: this.hole, frames: rec.frames, events: rec.events, looks: this.players.map((p) => ({ color: p.color, name: p.name })), ...pending };
+      setTimeout(() => {
+        if (this.phase !== 'replay') return;
+        this.replay = new ReplayPlayer(data, () => {
+          this.replay = null;
+          if (this.phase === 'replay') this.finishShot();
+        }, this.force2dReplay);
+        void this.replay.start();
+      }, 900);
+      return;
+    }
+    this.finishShot();
+  }
+
+  private finishShot() {
     const p = this.players[this.current];
     const max = this.rules.maxStrokes;
     if (!p.done && max !== null && p.strokes >= max) {
@@ -214,6 +253,9 @@ export class Game {
   }
 
   quitToMenu() {
+    const r = this.replay;
+    this.replay = null;
+    r?.close(true);
     this.phase = 'idle';
     this.paused = false;
     this.aim = null;
@@ -298,6 +340,9 @@ export class Game {
         owner.done = true;
         owner.scores[this.holeIdx] = owner.strokes;
         const label = scoreLabel(owner.strokes, this.hole.par);
+        if (this.rec && this.phase === 'rolling' && earnsReplay(owner.strokes, this.hole.par)) {
+          this.pendingReplay = { focus: e.ball, title: label.text, color: label.color, name: owner.name };
+        }
         audio.play('sink');
         setTimeout(() => audio.play('fanfare'), 180);
         fx.confetti(e.x, e.y, label.big ? 110 : 50, label.big ? 340 : 230);
@@ -350,8 +395,18 @@ export class Game {
   update(dt: number) {
     if (this.paused) return;
     this.t += dt;
+    if (this.phase === 'replay') {
+      // the course holds still while the replay plays
+      this.fx.update(dt);
+      return;
+    }
     this.world.step(dt);
-    for (const e of this.world.drainEvents()) if (this.phase !== 'idle') this.onEvent(e);
+    const events = this.world.drainEvents();
+    if (this.rec && this.phase === 'rolling') {
+      for (const e of events) this.rec.events.push({ t: this.world.t, type: e.type, power: 'power' in e ? e.power : 300 });
+    }
+    for (const e of events) if (this.phase !== 'idle') this.onEvent(e);
+    if (this.rec && this.phase === 'rolling') this.rec.frames.push(this.snapshot());
     this.fx.update(dt);
     if (this.touchMark && !this.drag) {
       this.touchFade -= dt;

@@ -909,3 +909,136 @@ table.scores {
   border: 1.5px solid rgba(43, 29, 58, 0.4);
   background: repeating-linear-gradient(45deg, rgba(255, 210, 63, 0.6) 0 3px, transparent 3px 6px);
 }
+
+/* ------------------------------------------------------------ instant replay */
+
+.replay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background: #000;
+  opacity: 0;
+  transition: opacity 0.35s;
+  overflow: hidden;
+}
+
+.replay.show {
+  opacity: 1;
+}
+
+.replay-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.replay-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 9vh;
+  background: #000;
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  pointer-events: none;
+}
+
+.replay-bar.top {
+  top: 0;
+  transform: translateY(-100%);
+}
+
+.replay-bar.bottom {
+  bottom: 0;
+  transform: translateY(100%);
+}
+
+.replay.show .replay-bar {
+  transform: translateY(0);
+}
+
+.replay-tag {
+  position: absolute;
+  top: calc(9vh + 12px + var(--safe-top));
+  left: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  letter-spacing: 1.5px;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.45);
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+
+.replay-tag .rec {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #ff2b2b;
+  animation: rec-blink 1s steps(2, start) infinite;
+}
+
+@keyframes rec-blink {
+  to {
+    visibility: hidden;
+  }
+}
+
+.replay-title {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(9vh + 56px + var(--safe-top));
+  text-align: center;
+  font-size: clamp(40px, 13vw, 64px);
+  line-height: 1;
+  color: var(--rc, #ffd23f);
+  -webkit-text-stroke: 2.5px var(--ink);
+  text-shadow: 0 5px 0 var(--ink), 0 0 30px rgba(255, 255, 255, 0.35);
+  opacity: 0;
+  transform: scale(0.3) rotate(-8deg);
+  pointer-events: none;
+}
+
+.replay-title small {
+  display: block;
+  width: max-content;
+  margin: 10px auto 0;
+  font-size: 18px;
+  color: #fff;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+  background: var(--pc, #fff);
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  padding: 2px 14px;
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+.replay.sunk .replay-title {
+  animation: replay-pop 0.7s cubic-bezier(0.3, 1.7, 0.5, 1) forwards, bob 1.6s ease-in-out 0.7s infinite;
+}
+
+@keyframes replay-pop {
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(-3deg);
+  }
+}
+
+.replay-actions {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(9vh + 18px + var(--safe-bottom));
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.replay-actions .btn {
+  font-size: 18px;
+}

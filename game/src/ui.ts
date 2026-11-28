@@ -575,6 +575,10 @@ export class UI {
   /** Android back button. Returns true when handled. */
   back(): boolean {
     const g = this.game;
+    if (g.replay?.open) {
+      g.replay.close();
+      return true;
+    }
     if (!$('#screen-setup').classList.contains('hidden')) {
       this.show('title');
       return true;

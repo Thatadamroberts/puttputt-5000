@@ -215,6 +215,8 @@ export class World {
   cup: V;
   rollTime = 0;
   baseFriction: number;
+  /** Unsimulated time carried between step() calls (fixed timestep). */
+  private acc = 0;
 
   constructor(hole: HoleDef, numBalls = 2) {
     this.hole = hole;
@@ -262,6 +264,7 @@ export class World {
   /** Jump the clock (obstacle animation) to absolute time t. */
   setTime(t: number) {
     this.t = t;
+    this.acc = 0;
     this.updateObstacles(t, 0);
   }
 
@@ -327,13 +330,15 @@ export class World {
     return this.balls.every((b) => b.state === 'off' || b.state === 'sunk' || (b.state === 'live' && b.resting));
   }
 
-  /** Advance the simulation by dt seconds (internally sub-stepped). */
+  /**
+   * Advance the simulation by dt seconds using fixed SUBSTEP ticks, so results are
+   * identical whatever the frame rate (leftover time carries to the next call).
+   */
   step(dt: number) {
-    let remaining = dt;
-    while (remaining > 1e-9) {
-      const h = Math.min(SUBSTEP, remaining);
-      this.substep(h);
-      remaining -= h;
+    this.acc += dt;
+    while (this.acc >= SUBSTEP - 1e-9) {
+      this.substep(SUBSTEP);
+      this.acc -= SUBSTEP;
     }
   }
 

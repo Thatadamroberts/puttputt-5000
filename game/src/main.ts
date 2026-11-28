@@ -34,7 +34,7 @@ function frame(now: number) {
   const dt = Math.min(1 / 30, (now - last) / 1000);
   last = now;
   game.update(dt);
-  game.draw();
+  if (!game.replay?.open) game.draw();
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
@@ -42,7 +42,7 @@ requestAnimationFrame(frame);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     audio.suspend();
-    if (game.phase !== 'idle' && !game.paused) ui.pause();
+    if (game.phase !== 'idle' && game.phase !== 'replay' && !game.paused) ui.pause();
   } else if (!game.paused) {
     audio.resume();
   }

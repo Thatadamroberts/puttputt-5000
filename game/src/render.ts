@@ -401,6 +401,26 @@ function shade(hex: string, amt: number): string {
   return `rgb(${r},${g},${b})`;
 }
 
+/**
+ * Paint a hole's static art (backdrop, props, turf, zones, walls) into an offscreen canvas
+ * covering world rect (x0, y0, w, h). Used as the floor texture for 3D replays.
+ */
+export function renderCourseTexture(hole: HoleDef, x0: number, y0: number, w: number, h: number, scale: number): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = Math.round(w * scale);
+  c.height = Math.round(h * scale);
+  const ctx = c.getContext('2d')!;
+  const theme = THEMES[hole.theme];
+  ctx.fillStyle = theme.bg;
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.setTransform(scale, 0, 0, scale, -x0 * scale, -y0 * scale);
+  drawBackdrop(ctx, theme);
+  for (const d of hole.decor ?? []) if (!d.over && !isCourseDecor(d.k)) drawDecor(ctx, d, 0, theme);
+  drawCourse(ctx, hole, theme);
+  for (const d of hole.decor ?? []) if (!d.over && isCourseDecor(d.k)) drawDecor(ctx, d, 0, theme);
+  return c;
+}
+
 const COURSE_DECOR = new Set(['clownface', 'dinohead', 'footprint', 'igloo', 'tracks', 'saloon', 'castlegate', 'pyramidface', 'chimney', 'fireplace', 'road', 'manhole']);
 const isCourseDecor = (k: string) => COURSE_DECOR.has(k);
 

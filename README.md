@@ -49,6 +49,9 @@ a tornado and a toy train.
   Drag back to the start to cancel.
 * Players alternate shots. Both balls stay on the course, so you can **knock your rival** away (or into the cup).
 * Water, lava, black holes and open sky put the ball back where it was hit and cost **+1 stroke**.
+* **Instant replays:** sink a **hole in one** or an **eagle** (or albatross) and you get a cinematic **3D action replay**:
+  a chase camera follows the ball, slow motion as it nears the cup, then the camera circles the hole in a blizzard of
+  confetti. Watch it again or carry on. (Phones without WebGL get a slow-motion 2D replay instead.)
 * At most 6 shots per hole by default; after that you're picked up and score 7. The best score on a hole tees off first on the next one.
 * **House Rules** (setup screen): turn **penalty strokes** on/off, and set the **max shots per hole** to 6, 8, 10, 15 or no limit.
 * 1–4 players. Courses: **Front 9**, **Back 9**, **Bonus 9**, **Full 27**, or **Quick 3** (random holes). Lowest total wins;
@@ -61,8 +64,9 @@ game/      TypeScript + HTML5 Canvas game (Vite). All art and sound are generate
   src/world.ts    deterministic physics (sub-stepped, kinematic obstacles, hazards, cup capture)
   src/holes.ts    the 27 hole designs (data)
   src/render.ts   renderer (cached static layer + animated layer), decor.ts for props
-  src/game.ts     turns, scoring, input; ui.ts for menus/HUD; audio.ts synth SFX + music
-  test/           physics unit tests + a brute-force "robot golfer" that proves every hole can be holed
+  src/game.ts     turns, scoring, input, shot recording; ui.ts for menus/HUD; audio.ts synth SFX + music
+  src/replay.ts   3D instant replays (Three.js, loaded on demand) with a 2D fallback
+  test/           physics + replay tests and a brute-force "robot golfer" that proves every hole can be holed
 android/   Native Kotlin shell: a full-screen WebView serving the bundled game via WebViewAssetLoader,
            immersive mode, keep-screen-on, haptics bridge, Android back button support
 ```
