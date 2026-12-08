@@ -8,6 +8,7 @@ import { Fx } from './fx';
 import { audio, haptic } from './audio';
 import type { UI } from './ui';
 import { ReplayPlayer, earnsReplay, type ReplayEvent, type ReplayFrame } from './replay';
+import { isNightNow, type NightMode } from './lighting';
 
 export interface Rules {
   /** Add +1 stroke for water / lava / black hole / falling off. */
@@ -62,6 +63,13 @@ export class Game {
   private rec: { frames: ReplayFrame[]; events: ReplayEvent[] } | null = null;
   private pendingReplay: { focus: number; title: string; color: string; name: string } | null = null;
   replay: ReplayPlayer | null = null;
+  /** Night mode setting and the smoothed 0..1 level actually drawn. */
+  nightMode: NightMode = 'off';
+  nightLevel = 0;
+  private nightCheck = 0;
+  private nightTarget = 0;
+  private lightning = 0;
+  private lightningTimer = 4;
   /** Use the 2D replay even when WebGL works (?replay2d in the URL). */
   force2dReplay = typeof location !== 'undefined' && new URLSearchParams(location.search).has('replay2d');
   private touchFade = 0;
@@ -202,7 +210,10 @@ export class Game {
       // let the 2D celebration land for a beat, then roll the instant replay
       this.phase = 'replay';
       this.ui.hideTurnBanner();
-      const data = { hole: this.hole, frames: rec.frames, events: rec.events, looks: this.players.map((p) => ({ color: p.color, name: p.name })), ...pending };
+      const data = {
+        hole: this.hole, frames: rec.frames, events: rec.events, looks: this.players.map((p) => ({ color: p.color, name: p.name })),
+        night: this.nightLevel > 0.5, ...pending,
+      };
       setTimeout(() => {
         if (this.phase !== 'replay') return;
         this.replay = new ReplayPlayer(data, () => {
@@ -392,7 +403,41 @@ export class Game {
 
   // ------------------------------------------------------------ loop
 
+  /** Is it (going to be) night right now? */
+  get isNight(): boolean {
+    return isNightNow(this.nightMode);
+  }
+
+  private updateNight(dt: number) {
+    this.nightCheck -= dt;
+    if (this.nightCheck <= 0) {
+      this.nightTarget = this.isNight ? 1 : 0;
+      this.nightCheck = 1;
+    }
+    this.nightLevel += (this.nightTarget - this.nightLevel) * Math.min(1, dt * 4);
+    if (Math.abs(this.nightTarget - this.nightLevel) < 0.002) this.nightLevel = this.nightTarget;
+    // stormy holes get lightning at night
+    const stormy = this.world.hole.theme === 'tornado' || this.world.hole.theme === 'haunted';
+    if (stormy && this.nightLevel > 0.5) {
+      this.lightningTimer -= dt;
+      if (this.lightningTimer <= 0) {
+        this.lightning = 1;
+        this.lightningTimer = 5 + Math.random() * 7;
+        setTimeout(() => audio.play('thunder'), 250 + Math.random() * 500);
+      }
+    }
+    // a quick double flicker as it fades
+    this.lightning = Math.max(0, this.lightning - dt * 2.6);
+  }
+
+  /** Apply a night-mode setting now (skips the once-a-second clock check). */
+  setNightMode(mode: NightMode) {
+    this.nightMode = mode;
+    this.nightCheck = 0;
+  }
+
   update(dt: number) {
+    this.updateNight(dt);
     if (this.paused) return;
     this.t += dt;
     if (this.phase === 'replay') {
@@ -436,6 +481,8 @@ export class Game {
       aim: this.aim,
       showTurnRing: this.phase === 'aim',
       touch: this.touchMark,
+      night: this.nightLevel,
+      lightning: this.lightning > 0.6 ? this.lightning : this.lightning > 0.35 ? 0 : this.lightning * 1.6,
     });
   }
 

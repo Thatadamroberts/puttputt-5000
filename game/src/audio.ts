@@ -3,7 +3,7 @@ import type { Theme } from './themes';
 
 type SfxName =
   | 'putt' | 'wall' | 'bumper' | 'ball' | 'splash' | 'lava' | 'sink' | 'lip' | 'teleport'
-  | 'boost' | 'click' | 'fanfare' | 'cheer' | 'whoosh' | 'boing' | 'sand' | 'zap' | 'turn';
+  | 'boost' | 'click' | 'fanfare' | 'cheer' | 'whoosh' | 'boing' | 'sand' | 'zap' | 'turn' | 'thunder';
 
 class AudioEngine {
   ctx: AudioContext | null = null;
@@ -151,6 +151,11 @@ class AudioEngine {
         break;
       case 'zap':
         this.tone(1200, 0.4, 'sawtooth', 0.15, 0, 60);
+        break;
+      case 'thunder':
+        this.noiseBurst(0.25, 0.5, 'lowpass', 1800, 0, 0.7, 400);
+        this.noiseBurst(1.8, 0.45, 'lowpass', 500, 0.1, 0.9, 60);
+        this.tone(55, 1.4, 'sine', 0.25, 0.08, 35);
         break;
       case 'whoosh':
         this.noiseBurst(0.4, 0.3, 'bandpass', 400, 0, 1.5, 3000);

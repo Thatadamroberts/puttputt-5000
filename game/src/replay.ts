@@ -37,6 +37,8 @@ export interface ReplayData {
   title: string;
   color: string;
   name: string;
+  /** Replay under night lighting. */
+  night?: boolean;
 }
 
 type THREE = typeof THREE_NS;
@@ -323,13 +325,16 @@ export class ReplayPlayer {
     renderer.shadowMap.type = T.PCFSoftShadowMap;
     renderer.outputColorSpace = T.SRGBColorSpace;
 
+    const night = !!d.night;
     const scene = new T.Scene();
-    scene.background = new T.Color(theme.sky[0]);
-    scene.fog = new T.Fog(new T.Color(theme.sky[0]), 650, 1500);
+    const skyCol = night ? '#070a24' : theme.sky[0];
+    scene.background = new T.Color(skyCol);
+    scene.fog = new T.Fog(new T.Color(skyCol), night ? 450 : 650, night ? 1100 : 1500);
     const camera = new T.PerspectiveCamera(52, w / h, 1, 4000);
 
-    scene.add(new T.HemisphereLight(0xffffff, new T.Color(theme.bg), 1.6));
-    const sun = new T.DirectionalLight(0xffffff, 2.4);
+    scene.add(new T.HemisphereLight(night ? 0x5566cc : 0xffffff, new T.Color(night ? '#0a0c1e' : theme.bg), night ? 0.45 : 1.6));
+    // the sun by day, a cool moon by night
+    const sun = new T.DirectionalLight(night ? 0x9fb4ff : 0xffffff, night ? 0.55 : 2.4);
     sun.position.set(-120, 420, 120);
     sun.target.position.set(200, 0, 380);
     sun.castShadow = true;
@@ -426,7 +431,8 @@ export class ReplayPlayer {
       const col = b.color ?? theme.accent;
       const round = ROUND.has(b.style ?? '');
       const geo = round ? new T.SphereGeometry(b.r, 24, 16) : new T.CylinderGeometry(b.r, b.r, 13, 24);
-      const m = new T.Mesh(geo, std(col, { roughness: 0.35, emissive: new T.Color(b.kick ? col : '#000000'), emissiveIntensity: b.kick ? 0.15 : 0 }));
+      const glow = night ? (b.kick ? 1.1 : 0.6) : b.kick ? 0.15 : 0;
+      const m = new T.Mesh(geo, std(col, { roughness: 0.35, emissive: new T.Color(glow ? col : '#000000'), emissiveIntensity: glow }));
       m.position.set(b.p[0], round ? b.r * 0.85 : 6.5, b.p[1]);
       if (round) m.scale.y = 0.85;
       m.castShadow = true;
@@ -451,6 +457,30 @@ export class ReplayPlayer {
     flag.position.set(world.cup.x + 1, 51, world.cup.y);
     flag.castShadow = true;
     scene.add(pole, flag);
+
+    if (night) {
+      // glowing cup beacon + warm lamp posts on the course corners
+      const beacon = new T.PointLight(new T.Color(theme.flag), 90, 160, 1.2);
+      beacon.position.set(world.cup.x, 26, world.cup.y);
+      scene.add(beacon);
+      (flag.material as THREE_NS.MeshStandardMaterial).emissive.set(theme.flag);
+      (flag.material as THREE_NS.MeshStandardMaterial).emissiveIntensity = 0.7;
+      const postMat = std('#3a3226');
+      const bulbMat = new T.MeshBasicMaterial({ color: 0xffe2a8 });
+      const corners = [d.hole.outer, ...(d.hole.extraAreas ?? []).map((a) => a.outer)].flat();
+      corners.forEach(([x, y], n) => {
+        const post = new T.Mesh(new T.CylinderGeometry(1.6, 1.6, 26, 8), postMat);
+        post.position.set(x, 13, y);
+        const bulb = new T.Mesh(new T.SphereGeometry(4, 12, 8), bulbMat);
+        bulb.position.set(x, 28, y);
+        scene.add(post, bulb);
+        if (n % 2 === 0) {
+          const lamp = new T.PointLight(0xffd59a, 45, 140, 1.3);
+          lamp.position.set(x, 30, y);
+          scene.add(lamp);
+        }
+      });
+    }
 
     const spinners: { obj: THREE_NS.Object3D; speed: number }[] = [];
     for (const o of d.hole.obstacles ?? []) {
@@ -570,6 +600,14 @@ export class ReplayPlayer {
       t.colorSpace = T.SRGBColorSpace;
       const m = new T.Mesh(new T.SphereGeometry(BALL_R, 32, 20), new T.MeshStandardMaterial({ map: t, roughness: 0.22, metalness: 0.05 }));
       m.castShadow = true;
+      if (night) {
+        // each ball carries its own light across the course
+        const glow = new T.PointLight(new T.Color(look.color), 120, 170, 1.2);
+        glow.position.set(0, 0, 0); // centred, so the ball's spin doesn't swing it about
+        m.add(glow);
+        (m.material as THREE_NS.MeshStandardMaterial).emissive.set(look.color);
+        (m.material as THREE_NS.MeshStandardMaterial).emissiveIntensity = 0.35;
+      }
       scene.add(m);
       const trailGeo = new T.BufferGeometry();
       trailGeo.setAttribute('position', new T.BufferAttribute(new Float32Array(40 * 3), 3));

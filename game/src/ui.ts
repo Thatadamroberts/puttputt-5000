@@ -4,6 +4,7 @@ import { BACK9, BONUS9, FRONT9, HOLES } from './holes';
 import { THEMES } from './themes';
 import { audio } from './audio';
 import { type Game, type Player, type Rules, MAX_STROKE_CHOICES } from './game';
+import type { NightMode } from './lighting';
 
 export const BALL_COLORS = ['#ff3e6c', '#3b8cff', '#ffd23f', '#2fdd6f', '#b45cff', '#ff8c1a', '#20e3d2', '#f8f9fa'];
 const FUN_NAMES = [
@@ -35,14 +36,18 @@ interface Settings {
   penalties: boolean;
   maxStrokes: number | null;
   records: Partial<Record<CourseMode, number>>;
+  night: NightMode;
 }
+
+const NIGHT_LABEL: Record<NightMode, string> = { off: '🌙 Night: OFF', on: '🌙 Night: ON', auto: '🌙 Night: AUTO' };
+const NEXT_NIGHT: Record<NightMode, NightMode> = { off: 'on', on: 'auto', auto: 'off' };
 
 const KEY = 'puttputt5000';
 
 function loadSettings(): Settings {
   const def: Settings = {
     count: 2, names: ['Tee Rex', 'Bogey Bandit', 'Captain Putt', 'Hole Patrol'], colors: BALL_COLORS.slice(0, 4),
-    mode: 'front', music: true, sfx: true, penalties: true, maxStrokes: 6, records: {},
+    mode: 'front', music: true, sfx: true, penalties: true, maxStrokes: 6, records: {}, night: 'off',
   };
   try {
     const raw = localStorage.getItem(KEY);
@@ -114,9 +119,13 @@ export class UI {
     game.ui = this;
     audio.setMusic(this.settings.music);
     audio.setSfx(this.settings.sfx);
+    game.setNightMode(this.settings.night);
     this.buildTitle();
     this.buildSetup();
     $('#btn-pause').addEventListener('click', () => this.pause());
+    // quick in-game day/night flip
+    $('#btn-night').addEventListener('click', () => this.setNight(this.game.isNight ? 'off' : 'on'));
+    this.syncNightButton();
     document.addEventListener('pointerdown', () => audio.unlock(), { capture: true });
     // generic click sound for buttons
     document.addEventListener('click', (e) => {
@@ -151,6 +160,7 @@ export class UI {
           <button class="btn btn-small" id="btn-music"></button>
           <button class="btn btn-small" id="btn-sfx"></button>
         </div>
+        <button class="btn btn-small" id="btn-night-title"></button>
       </div>
       <div class="title-foot">27 bonkers holes · windmills · pirates · ghosts · lava · dinos · a Persian garden · penguins · castles · neon pinball · Santa's workshop · lasers · a tornado · a toy train</div>`;
     $('#btn-play').addEventListener('click', () => this.show('setup'));
@@ -158,7 +168,12 @@ export class UI {
     const sync = () => {
       $('#btn-music').textContent = this.settings.music ? '♪ Music: ON' : '♪ Music: OFF';
       $('#btn-sfx').textContent = this.settings.sfx ? '🔊 Sound: ON' : '🔇 Sound: OFF';
+      $('#btn-night-title').textContent = NIGHT_LABEL[this.settings.night];
     };
+    $('#btn-night-title').addEventListener('click', () => {
+      this.setNight(NEXT_NIGHT[this.settings.night]);
+      sync();
+    });
     $('#btn-music').addEventListener('click', () => {
       this.settings.music = !this.settings.music;
       audio.setMusic(this.settings.music);
@@ -528,6 +543,7 @@ export class UI {
            <button class="btn btn-small" id="p-music">${this.settings.music ? '♪ Music: ON' : '♪ Music: OFF'}</button>
            <button class="btn btn-small" id="p-sfx">${this.settings.sfx ? '🔊 Sound: ON' : '🔇 Sound: OFF'}</button>
          </div>
+         <button class="btn btn-small" id="p-night">${NIGHT_LABEL[this.settings.night]}</button>
          <button class="btn btn-danger" id="p-quit">Quit to menu</button>
        </div>`,
       undefined,
@@ -557,6 +573,10 @@ export class UI {
       (e.target as HTMLElement).textContent = this.settings.music ? '♪ Music: ON' : '♪ Music: OFF';
       saveSettings(this.settings);
     });
+    $('#p-night').addEventListener('click', (e) => {
+      this.setNight(NEXT_NIGHT[this.settings.night]);
+      (e.target as HTMLElement).textContent = NIGHT_LABEL[this.settings.night];
+    });
     $('#p-sfx').addEventListener('click', (e) => {
       this.settings.sfx = !this.settings.sfx;
       audio.setSfx(this.settings.sfx);
@@ -570,6 +590,20 @@ export class UI {
       g.quitToMenu();
       this.show('title');
     });
+  }
+
+  setNight(mode: NightMode) {
+    this.settings.night = mode;
+    this.game.setNightMode(mode);
+    saveSettings(this.settings);
+    this.syncNightButton();
+  }
+
+  private syncNightButton() {
+    const night = this.game.isNight;
+    const b = $('#btn-night');
+    b.textContent = night ? '☀️' : '🌙';
+    b.setAttribute('aria-label', night ? 'Switch to day' : 'Switch to night');
   }
 
   /** Android back button. Returns true when handled. */

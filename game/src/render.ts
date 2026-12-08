@@ -4,6 +4,7 @@ import { BALL_R, CUP_R, WALL_HW, World, alongPath, pathLengths, type ObstacleSta
 import { THEMES, mulberry, type Theme } from './themes';
 import { OL, X0, X1, Y0, Y1, circle, drawDecor, ellipse, gear, isAnimatedDecor, poly, rrect } from './decor';
 import type { Fx } from './fx';
+import { collectLights, lampSpots, type Light } from './lighting';
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -38,6 +39,10 @@ export interface FrameState {
   showTurnRing: boolean;
   /** Finger drag marker in CSS pixels (anchor sx,sy -> finger x,y). */
   touch: TouchMark | null;
+  /** 0 = day, 1 = full night (fades in between). */
+  night?: number;
+  /** 0..1 lightning flash brightness. */
+  lightning?: number;
 }
 
 export interface TouchMark {
@@ -86,6 +91,9 @@ export class Renderer {
   private staticLayer: HTMLCanvasElement;
   private staticKey = '';
   private trails = new Map<number, { x: number; y: number }[]>();
+  private lightCanvas: HTMLCanvasElement | null = null;
+  /** Milliseconds the last lighting pass took (for perf checks). */
+  lastLightMs = 0;
   private bumperHit: number[] = [];
 
   constructor(canvas: HTMLCanvasElement) {
@@ -228,7 +236,18 @@ export class Renderer {
     const near = world.balls.some((b) => b.state === 'live' && Math.hypot(b.pos.x - world.cup.x, b.pos.y - world.cup.y) < 70);
     drawFlag(ctx, world.cup.x, world.cup.y, theme.flag, t, near ? 0.35 : 1);
 
-    drawFx(ctx, fx);
+    drawFx(ctx, fx, 'parts');
+
+    // lighting: darkness with pools of light at night, soft glows by day
+    const night = f.night ?? 0;
+    const t0 = performance.now();
+    const lights = collectLights(world, { looks: f.looks, t, bumperHit: this.bumperHit, parts: fx.parts });
+    if (night > 0.01) this.drawLamps(ctx, hole, night, t);
+    this.drawLighting(ctx, lights, night, f.lightning ?? 0, sx, sy);
+    this.lastLightMs = performance.now() - t0;
+
+    this.worldTransform(ctx, sx, sy);
+    drawFx(ctx, fx, 'popups');
 
     if (f.touch) this.drawTouch(ctx, f.touch);
 
@@ -237,6 +256,84 @@ export class Renderer {
       ctx.fillStyle = `rgba(255,255,255,${fx.flash * 0.5})`;
       ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
     }
+  }
+
+  /** Little lamp posts glowing on the course's outer corners. */
+  private drawLamps(ctx: Ctx, hole: HoleDef, night: number, t: number) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, night * 1.2);
+    lampSpots(hole).forEach(([x, y], n) => {
+      circle(ctx, x, y, 5.5, '#3a3226', OL, 1.5);
+      const b = 0.85 + 0.15 * Math.sin(t * 9 + n * 2.1) * Math.sin(t * 5.7 + n);
+      circle(ctx, x, y, 3.6, `rgba(255,${210 + Math.floor(30 * b)},150,1)`, null);
+    });
+    ctx.restore();
+  }
+
+  /** Composite darkness + light pools (night) and additive coloured glow (always, gently by day). */
+  private drawLighting(ctx: Ctx, lights: Light[], night: number, lightning: number, sx: number, sy: number) {
+    const v = this.view;
+    if (night > 0.01) {
+      const scale = 0.5;
+      const W = Math.max(1, Math.ceil(this.canvas.width * scale));
+      const H = Math.max(1, Math.ceil(this.canvas.height * scale));
+      if (!this.lightCanvas) this.lightCanvas = document.createElement('canvas');
+      const lc = this.lightCanvas;
+      if (lc.width !== W || lc.height !== H) {
+        lc.width = W;
+        lc.height = H;
+      }
+      const l = lc.getContext('2d')!;
+      l.globalCompositeOperation = 'source-over';
+      l.setTransform(1, 0, 0, 1, 0, 0);
+      l.clearRect(0, 0, W, H);
+      const dark = 0.84 * night * (1 - lightning * 0.85);
+      l.fillStyle = `rgba(6,8,34,${dark.toFixed(3)})`;
+      l.fillRect(0, 0, W, H);
+      l.globalCompositeOperation = 'destination-out';
+      const k = v.dpr * scale;
+      l.setTransform(k * v.s, 0, 0, k * v.s, k * (v.ox + sx), k * (v.oy + sy));
+      for (const L of lights) {
+        const a = Math.min(1, L.i);
+        if (a <= 0.02 || L.r <= 1) continue;
+        const g = l.createRadialGradient(L.x, L.y, 0, L.x, L.y, L.r);
+        g.addColorStop(0, `rgba(0,0,0,${a.toFixed(3)})`);
+        g.addColorStop(0.45, `rgba(0,0,0,${(a * 0.6).toFixed(3)})`);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        l.fillStyle = g;
+        l.beginPath();
+        l.arc(L.x, L.y, L.r, 0, Math.PI * 2);
+        l.fill();
+      }
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(lc, 0, 0, this.canvas.width, this.canvas.height);
+      ctx.restore();
+    }
+    // coloured glow (additive)
+    const strength = 0.22 + 0.78 * night;
+    ctx.save();
+    this.worldTransform(ctx, sx, sy);
+    ctx.globalCompositeOperation = 'lighter';
+    for (const L of lights) {
+      const a = L.i * (L.nightOnly ? night : strength) * 0.36;
+      if (a < 0.012 || L.r <= 1) continue;
+      const r = L.r * 0.85;
+      const g = ctx.createRadialGradient(L.x, L.y, 0, L.x, L.y, r);
+      g.addColorStop(0, hexA(L.color, Math.min(0.85, a)));
+      g.addColorStop(1, hexA(L.color, 0));
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(L.x, L.y, r, 0, Math.PI * 2);
+      ctx.fill();
+      if (L.dot && night > 0.05) {
+        ctx.fillStyle = `rgba(255,255,230,${Math.min(1, L.i * night).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(L.x, L.y, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
   }
 
   /** Screen-space slingshot marker: where the finger went down, where it is now. */
@@ -2879,8 +2976,8 @@ function drawStar(ctx: Ctx, x: number, y: number, r: number, rot: number) {
   ctx.fill();
 }
 
-function drawFx(ctx: Ctx, fx: Fx) {
-  for (const p of fx.parts) {
+function drawFx(ctx: Ctx, fx: Fx, which: 'parts' | 'popups') {
+  for (const p of which === 'parts' ? fx.parts : []) {
     const k = p.life / p.max;
     switch (p.kind) {
       case 'ring':
@@ -2922,7 +3019,7 @@ function drawFx(ctx: Ctx, fx: Fx) {
         ctx.globalAlpha = 1;
     }
   }
-  for (const p of fx.popups) {
+  for (const p of which === 'popups' ? fx.popups : []) {
     const age = p.max - p.life;
     const pop = age < 0.25 ? 0.4 + (age / 0.25) * 0.8 - Math.sin((age / 0.25) * Math.PI) * -0.2 : 1.2 - Math.min(0.2, (age - 0.25) * 0.8);
     const a = Math.min(1, p.life * 2.5);

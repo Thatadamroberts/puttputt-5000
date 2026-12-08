@@ -6,7 +6,7 @@ lava, black holes, chomping dinosaurs, a Persian paradise garden, pyramids, peng
 floating sky islands, a neon pinball palace, Santa's workshop, rush-hour traffic, laser fences,
 a tornado and a toy train.
 
-<img src="docs/preview-dino-jungle.png" width="260" alt="Dino Jungle hole mid-shot"> <img src="docs/preview-persian-garden.png" width="260" alt="Persian Paradise Garden hole"> <img src="docs/preview-toy-box.png" width="260" alt="Toy Box Town hole">
+<img src="docs/preview-dino-jungle.png" width="260" alt="Dino Jungle hole mid-shot"> <img src="docs/preview-persian-garden.png" width="260" alt="Persian Paradise Garden hole"> <img src="docs/preview-toy-box.png" width="260" alt="Toy Box Town hole"> <img src="docs/preview-night-crossing.png" width="260" alt="Crazy Crossing at night">
 
 **Just want to play?** Grab [`release/PuttPutt5000.apk`](release/PuttPutt5000.apk), copy it to an Android 7.0+ phone and open it.
 
@@ -52,6 +52,11 @@ a tornado and a toy train.
 * **Instant replays:** sink a **hole in one** or an **eagle** (or albatross) and you get a cinematic **3D action replay**:
   a chase camera follows the ball, slow motion as it nears the cup, then the camera circles the hole in a blizzard of
   confetti. Watch it again or carry on. (Phones without WebGL get a slow-motion 2D replay instead.)
+* **Night mode** (🌙 button in the top bar, or Night: Off / On / Auto on the title and pause screens; Auto follows your
+  phone's clock). The course goes dark and is lit by **dynamic lights**: your ball carries its own light, cars shine
+  headlights, laser fences, lava, portals and bumpers glow (bumpers flare when hit), lamps light the corners, fireflies
+  drift about and stormy holes get lightning and thunder. Random props on every hole get glow-in-the-dark paint, and
+  replays happen at night too.
 * At most 6 shots per hole by default; after that you're picked up and score 7. The best score on a hole tees off first on the next one.
 * **House Rules** (setup screen): turn **penalty strokes** on/off, and set the **max shots per hole** to 6, 8, 10, 15 or no limit.
 * 1–4 players. Courses: **Front 9**, **Back 9**, **Bonus 9**, **Full 27**, or **Quick 3** (random holes). Lowest total wins;
@@ -66,6 +71,7 @@ game/      TypeScript + HTML5 Canvas game (Vite). All art and sound are generate
   src/render.ts   renderer (cached static layer + animated layer), decor.ts for props
   src/game.ts     turns, scoring, input, shot recording; ui.ts for menus/HUD; audio.ts synth SFX + music
   src/replay.ts   3D instant replays (Three.js, loaded on demand) with a 2D fallback
+  src/lighting.ts night-mode lights and glow (balls, lamps, headlights, lasers, glowing props, fireflies)
   test/           physics + replay tests and a brute-force "robot golfer" that proves every hole can be holed
 android/   Native Kotlin shell: a full-screen WebView serving the bundled game via WebViewAssetLoader,
            immersive mode, keep-screen-on, haptics bridge, Android back button support
