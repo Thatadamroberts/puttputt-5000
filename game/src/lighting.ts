@@ -63,12 +63,20 @@ const GLOW_DECOR: Record<string, { color?: string; r: number; i?: number; flicke
   beehive: { color: '#ffb300', r: 36, i: 0.6 },
   honeypot: { color: '#ffb300', r: 30, i: 0.6 },
   koi: { color: '#ff9a3a', r: 40, i: 0.5 },
+  tikitorch: { color: '#ff9a3a', r: 66, flicker: 0.35, dy: -18 },
+  clockface: { color: '#fff3c4', r: 120, i: 0.35 },
+  toadstool: { color: '#c77dff', r: 36, i: 0.7 },
+  hut: { color: '#ffc35a', r: 50, i: 0.6, dy: 12 },
+  grandstand: { color: '#fff59a', r: 60, i: 0.5 },
+  trophy: { color: '#ffd23f', r: 34 },
+  comet: { color: '#5effe1', r: 30, i: 0.4 },
 };
 
 /** Full-screen / structural decor that never gets a random glow. */
 const NO_RANDOM_GLOW = new Set([
   'sprinkles', 'stars', 'embers', 'snowflakes', 'bubbles', 'petals', 'debris', 'crowd', 'canopy', 'lights', 'road', 'tracks',
   'fence', 'footprint', 'clownface', 'dinohead', 'pyramidface', 'manhole', 'cloud', 'bird', 'bat', 'butterfly', 'pigeon', 'sleigh',
+  'checkline', 'ladder', 'snake', 'notes', 'fairies',
 ]);
 
 export interface GlowPick {
@@ -219,6 +227,12 @@ export function collectLights(world: World, inp: LightInputs): Light[] {
       }
       case 'spinner':
         if (d.style === 'neon') L.push({ x: d.c[0], y: d.c[1], r: 70, color: '#00f0ff', i: 0.6 });
+        break;
+      case 'beam':
+        L.push({ x: o.x, y: o.y, r: o.k > 0 ? 60 : 30, color: '#7dff5a', i: o.k > 0 ? 0.9 : 0.35 });
+        break;
+      case 'pendulum':
+        L.push({ x: o.x, y: o.y, r: 34, color: '#ffd23f', i: 0.45 });
         break;
       case 'windmill':
         L.push({ x: d.body[0] + d.body[2] / 2, y: d.body[1] + 26, r: 50, color: '#ffe066', i: 0.6, nightOnly: true });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { World, BALL_R, WALL_HW } from '../src/world';
+import { World, BALL_R, WALL_HW, keyNoteAt } from '../src/world';
 import type { HoleDef } from '../src/types';
 import { HOLES } from '../src/holes';
 
@@ -122,6 +122,56 @@ describe('ball physics', () => {
       if (!w.balls[0].resting) moved = true;
     }
     expect(moved).toBe(true);
+  });
+
+  it('the tide floods and drains the beach', () => {
+    const tide = { type: 'tide' as const, rect: [200, 50, 150, 650] as [number, number, number, number], from: 'right' as const, min: 0.1, max: 0.9, period: 8 };
+    const w = new World(box({ cup: [80, 80], obstacles: [tide] }), 1);
+    w.setTime(0); // tide out: only the far edge is wet
+    expect(w.isHazard(250, 400)).toBe(false);
+    expect(w.isHazard(345, 400)).toBe(true);
+    w.setTime(4); // high tide
+    expect(w.isHazard(250, 400)).toBe(true);
+    expect(w.isHazard(150, 400)).toBe(false);
+  });
+
+  it('a resting ball swamped by the tide goes back to the tee', () => {
+    const tide = { type: 'tide' as const, rect: [200, 50, 150, 650] as [number, number, number, number], from: 'right' as const, min: 0.05, max: 0.95, period: 8 };
+    const w = new World(box({ cup: [80, 80], obstacles: [tide], tee: [100, 600] }), 1);
+    w.setTime(0);
+    w.placeBall(0, 260, 400);
+    for (let i = 0; i < 6 * 60; i++) w.step(1 / 60); // the course keeps ticking while you line up
+    expect(w.balls[0].pos).toEqual({ x: 100, y: 600 });
+  });
+
+  it('a tractor beam carries the ball, then drops it so it can settle', () => {
+    const beam = { type: 'beam' as const, from: [120, 600] as [number, number], to: [280, 300] as [number, number], period: 5, r: 26 };
+    const w = new World(box({ cup: [80, 80], obstacles: [beam] }), 1);
+    w.setTime(0);
+    w.placeBall(0, 120, 600);
+    w.shoot(0, 1, 0);
+    run(w, 20);
+    const b = w.balls[0];
+    expect(b.resting).toBe(true);
+    expect(Math.hypot(b.pos.x - 280, b.pos.y - 300)).toBeLessThan(30);
+  });
+
+  it('the pendulum shoves a resting ball', () => {
+    const w = new World(box({ cup: [80, 80], obstacles: [{ type: 'pendulum', pivot: [200, 200], len: 150, amp: 0.8, period: 2, r: 14 }] }), 1);
+    w.placeBall(0, 200, 350); // right under the pivot, in the bob's path
+    let moved = false;
+    for (let i = 0; i < 240; i++) {
+      w.step(1 / 60);
+      if (!w.balls[0].resting) moved = true;
+    }
+    expect(moved).toBe(true);
+  });
+
+  it('piano keys know which note they play', () => {
+    const piano = HOLES.find((h) => h.name === 'Piano Keys')!;
+    expect(keyNoteAt(piano, 80 + WALL_HW, 340)).toBe(0); // right side of the C key
+    expect(keyNoteAt(piano, 230 - WALL_HW, 340)).toBe(5); // left side of the F key
+    expect(keyNoteAt(piano, 200, 650)).toBeNull();
   });
 
   it('balls knock each other', () => {

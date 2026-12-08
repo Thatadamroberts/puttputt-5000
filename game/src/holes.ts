@@ -876,7 +876,253 @@ const toy: HoleDef = {
   ],
 };
 
+// ------------------------------------------------------------------ extra nine
+
+const tiki: HoleDef = {
+  name: 'Tiki Beach Luau',
+  theme: 'tiki',
+  par: 3,
+  tip: 'The tide rolls in and out! Sneak along the beach when it\'s out… or play it safe round the tiki hut.',
+  tee: [100, 650],
+  cup: [190, 118],
+  outer: [[40, 700], [360, 700], [360, 50], [40, 50]],
+  islands: [{ pts: [[132, 330], [214, 330], [214, 405], [132, 405]], style: 'log' }],
+  bumpers: [
+    { p: [86, 420], r: 14, style: 'tiki', color: '#b5651d', kick: 70 },
+    { p: [300, 300], r: 14, style: 'tiki', color: '#b5651d', kick: 70 },
+    { p: [175, 560], r: 12, style: 'tiki', color: '#8a4b14', kick: 70 },
+  ],
+  obstacles: [
+    { type: 'tide', rect: [232, 50, 128, 650], from: 'right', min: 0.12, max: 0.86, period: 7 },
+    { type: 'boulder', r: 12, from: [70, 250], to: [215, 250], period: 3.0, style: 'coconut' },
+    { type: 'spinner', c: [120, 520], len: 44, arms: 3, speed: 1.7, style: 'hula' },
+  ],
+  decor: [
+    { k: 'tikitorch', x: 22, y: 140 }, { k: 'tikitorch', x: 22, y: 470 }, { k: 'tikitorch', x: 378, y: 640 },
+    { k: 'palm', x: 20, y: 300, s: 1.1 }, { k: 'palm', x: 22, y: 620 }, { k: 'hut', x: 173, y: 368 },
+    { k: 'surfboard', x: 380, y: 200 }, { k: 'shell', x: 380, y: 420 }, { k: 'starfish', x: 22, y: 60 },
+    { k: 'pineapple', x: 380, y: 60 },
+  ],
+};
+
+const alien: HoleDef = {
+  name: 'Alien Crop Circles',
+  theme: 'alien',
+  par: 4,
+  tip: 'UFO tractor beams grab your ball, fly it across the field and drop it. Crop circles suck you in!',
+  tee: [90, 650],
+  cup: [290, 110],
+  outer: [[40, 700], [360, 700], [360, 40], [40, 40]],
+  walls: [
+    { a: [40, 360], b: [200, 360], style: 'fence' },
+    { a: [200, 520], b: [360, 520], style: 'fence' },
+  ],
+  bumpers: [
+    { p: [310, 250], r: 15, style: 'cow', color: '#ffffff', kick: 60 },
+    { p: [85, 450], r: 15, style: 'cow', color: '#ffffff', kick: 60 },
+  ],
+  obstacles: [
+    { type: 'vortex', c: [270, 610], R: 50, spin: 0, pull: 300, eye: 0, style: 'crop' },
+    { type: 'vortex', c: [120, 230], R: 50, spin: 0, pull: 300, eye: 0, style: 'crop' },
+    { type: 'beam', from: [110, 600], to: [290, 430], period: 5.0, r: 26 },
+    { type: 'beam', from: [290, 400], to: [130, 280], period: 5.6, r: 26, phase: 0.35 },
+  ],
+  decor: [
+    { k: 'barn', x: 200, y: 22 }, { k: 'ufo', x: 30, y: 300 }, { k: 'ufo', x: 375, y: 600 }, { k: 'cornstalks', x: 22, y: 560 },
+    { k: 'cornstalks', x: 380, y: 360 }, { k: 'cornstalks', x: 22, y: 120 }, { k: 'haybale', x: 378, y: 120 },
+  ],
+};
+
+const raceway: HoleDef = {
+  name: 'Raceway Rally',
+  theme: 'raceway',
+  par: 4,
+  tip: 'Lap the track around the infield, ride the boost pads… and don\'t get run over by the race car!',
+  tee: [200, 640],
+  cup: [200, 110],
+  outer: [[40, 700], [360, 700], [360, 40], [40, 40]],
+  islands: [{ pts: [[132, 222], [268, 222], [268, 518], [132, 518]], style: 'plain' }],
+  zones: [
+    { type: 'boost', shape: { rect: [54, 300, 30, 90] }, dir: [0, -1], strength: 1300 },
+    { type: 'boost', shape: { rect: [316, 330, 30, 90] }, dir: [0, -1], strength: 1300 },
+    { type: 'sand', shape: { circle: [60, 680, 26] } },
+    { type: 'sand', shape: { circle: [340, 60, 26] } },
+  ],
+  bumpers: [
+    { p: [64, 620], r: 13, style: 'tires', color: '#222222' },
+    { p: [336, 620], r: 13, style: 'tires', color: '#222222' },
+    { p: [64, 120], r: 13, style: 'tires', color: '#222222' },
+    { p: [336, 120], r: 13, style: 'tires', color: '#222222' },
+  ],
+  obstacles: [
+    { type: 'train', path: [[86, 176], [314, 176], [314, 566], [86, 566]], speed: 230, cars: 1, r: 13, style: 'race' },
+  ],
+  decor: [
+    { k: 'checkline', x: 200, y: 600 }, { k: 'grandstand', x: 22, y: 380 }, { k: 'grandstand', x: 378, y: 380 },
+    { k: 'raceflag', x: 200, y: 370 }, { k: 'trophy', x: 200, y: 22 }, { k: 'cone', x: 378, y: 680 }, { k: 'cone', x: 22, y: 30 },
+  ],
+};
+
+const board: HoleDef = {
+  name: 'Board Game Bonanza',
+  theme: 'board',
+  par: 3,
+  tip: 'Climb the ladder to leap ahead, but land on the snake and slide right back down! Watch the rolling dice.',
+  tee: [200, 652],
+  cup: [200, 112],
+  outer: [[40, 700], [360, 700], [360, 50], [40, 50]],
+  bumpers: [
+    { p: [112, 380], r: 14, style: 'chess', color: '#f5f0e6' },
+    { p: [288, 380], r: 14, style: 'chess', color: '#2b2b2b' },
+    { p: [200, 215], r: 13, style: 'chess', color: '#f5f0e6' },
+  ],
+  obstacles: [
+    { type: 'mover', size: [34, 34], from: [80, 470], to: [320, 470], period: 3.0, style: 'dice' },
+    { type: 'mover', size: [34, 34], from: [320, 285], to: [80, 285], period: 3.4, phase: 0.5, style: 'dice' },
+    { type: 'portal', a: [322, 605], b: [300, 168], color: '#e8a35a' },
+    { type: 'portal', a: [92, 175], b: [95, 630], color: '#2fdd6f' },
+  ],
+  decor: [
+    { k: 'ladder', x: 312, y: 388 }, { k: 'snake', x: 93, y: 402 }, { k: 'meeple', x: 22, y: 140, c: '#e03131' },
+    { k: 'meeple', x: 378, y: 260, c: '#3b8cff' }, { k: 'meeple', x: 22, y: 520, c: '#ffd23f' }, { k: 'cards', x: 378, y: 620 },
+    { k: 'abcblock', x: 378, y: 80, c: '#2fdd6f' },
+  ],
+};
+
+const maze: HoleDef = {
+  name: "Minotaur's Maze",
+  theme: 'maze',
+  par: 4,
+  tip: 'Find your way through the hedge maze… and steer clear of the Minotaur stomping the middle corridor!',
+  tee: [90, 650],
+  cup: [90, 100],
+  outer: [[40, 700], [360, 700], [360, 40], [40, 40]],
+  walls: [
+    { a: [40, 560], b: [272, 560], style: 'hedge' },
+    { a: [128, 430], b: [360, 430], style: 'hedge' },
+    { a: [40, 300], b: [272, 300], style: 'hedge' },
+    { a: [128, 170], b: [360, 170], style: 'hedge' },
+    { a: [200, 560], b: [200, 515], style: 'hedge' },
+    { a: [200, 300], b: [200, 345], style: 'hedge' },
+    { a: [270, 170], b: [270, 120], style: 'hedge' },
+  ],
+  bumpers: [
+    { p: [300, 500], r: 13, style: 'column', color: '#f1ead8' },
+    { p: [100, 240], r: 13, style: 'column', color: '#f1ead8' },
+  ],
+  obstacles: [{ type: 'mover', size: [30, 30], from: [78, 368], to: [322, 368], period: 4.0, style: 'minotaur' }],
+  decor: [
+    { k: 'columnbig', x: 22, y: 140 }, { k: 'columnbig', x: 378, y: 300 }, { k: 'columnbig', x: 22, y: 600 },
+    { k: 'urn', x: 378, y: 620 }, { k: 'urn', x: 22, y: 380 }, { k: 'laurel', x: 200, y: 22 }, { k: 'columnbig', x: 378, y: 90 },
+  ],
+};
+
+const fairy: HoleDef = {
+  name: 'Fairy Mushroom Glade',
+  theme: 'fairy',
+  par: 3,
+  tip: 'Boing off the magic mushrooms and hop through the fairy rings. Try it in night mode — it sparkles!',
+  tee: [200, 655],
+  cup: [255, 112],
+  outer: [[90, 700], [310, 700], [360, 640], [360, 110], [310, 50], [90, 50], [40, 110], [40, 640]],
+  zones: [{ type: 'ice', shape: { circle: [200, 560, 40] } }],
+  bumpers: [
+    { p: [120, 515], r: 14, style: 'mushroom', color: '#ff5ec4', kick: 300 },
+    { p: [282, 505], r: 14, style: 'mushroom', color: '#9b5cff', kick: 300 },
+    { p: [200, 425], r: 13, style: 'mushroom', color: '#ff5ec4', kick: 300 },
+    { p: [110, 330], r: 14, style: 'mushroom', color: '#5effe1', kick: 300 },
+    { p: [292, 320], r: 14, style: 'mushroom', color: '#ffd23f', kick: 300 },
+    { p: [200, 245], r: 13, style: 'mushroom', color: '#9b5cff', kick: 300 },
+  ],
+  obstacles: [
+    { type: 'portal', a: [82, 615], b: [305, 205], color: '#ff9ef5' },
+    { type: 'portal', a: [318, 615], b: [92, 205], color: '#9ef5ff' },
+  ],
+  decor: [
+    { k: 'fairies', x: 0, y: 0 }, { k: 'toadstool', x: 22, y: 150 }, { k: 'toadstool', x: 378, y: 420, s: 1.2 },
+    { k: 'toadstool', x: 22, y: 560 }, { k: 'moon', x: 375, y: 30 }, { k: 'flowers', x: 378, y: 640 }, { k: 'lantern', x: 22, y: 360 },
+    { k: 'lantern', x: 378, y: 200 },
+  ],
+};
+
+const planets: HoleDef = {
+  name: 'Planet Hop',
+  theme: 'planets',
+  par: 3,
+  tip: 'Every planet has gravity! Slingshot your ball around them to curve into the cup.',
+  tee: [200, 655],
+  cup: [285, 110],
+  outer: [[40, 700], [360, 700], [360, 50], [40, 50]],
+  bumpers: [
+    { p: [130, 480], r: 22, style: 'planet', color: '#ff8c42' },
+    { p: [272, 300], r: 20, style: 'planet', color: '#3b8cff' },
+    { p: [120, 175], r: 16, style: 'planet', color: '#7dff5a' },
+  ],
+  obstacles: [
+    { type: 'vortex', c: [130, 480], R: 95, spin: 0, pull: 700, eye: 0, style: 'planet' },
+    { type: 'vortex', c: [272, 300], R: 90, spin: 0, pull: 650, eye: 0, style: 'planet' },
+    { type: 'vortex', c: [120, 175], R: 70, spin: 0, pull: 500, eye: 0, style: 'planet' },
+    { type: 'orbiter', c: [272, 300], orbit: 48, r: 7, speed: 1.6 },
+  ],
+  decor: [
+    { k: 'stars', x: 0, y: 0 }, { k: 'rocket', x: 25, y: 640 }, { k: 'satellite', x: 378, y: 520 }, { k: 'comet', x: 0, y: 0 },
+    { k: 'planet', x: 380, y: 160, c: '#ff5ec4' },
+  ],
+};
+
+const piano: HoleDef = {
+  name: 'Piano Keys',
+  theme: 'piano',
+  par: 3,
+  tip: 'Every key plays a note when you hit it — make some music! Then time the metronome swinging by the cup.',
+  tee: [200, 655],
+  cup: [200, 105],
+  outer: [[40, 700], [360, 700], [360, 50], [40, 50]],
+  islands: [
+    // white keys (C D E F G A)
+    { pts: [[50, 300], [80, 300], [80, 392], [50, 392]], style: 'key', note: 0 },
+    { pts: [[110, 300], [140, 300], [140, 392], [110, 392]], style: 'key', note: 2 },
+    { pts: [[170, 300], [200, 300], [200, 392], [170, 392]], style: 'key', note: 4 },
+    { pts: [[230, 300], [260, 300], [260, 392], [230, 392]], style: 'key', note: 5 },
+    { pts: [[290, 300], [320, 300], [320, 392], [290, 392]], style: 'key', note: 7 },
+    // black keys
+    { pts: [[72, 470], [96, 470], [96, 535], [72, 535]], style: 'key', note: 1 },
+    { pts: [[134, 470], [158, 470], [158, 535], [134, 535]], style: 'key', note: 3 },
+    { pts: [[196, 470], [220, 470], [220, 535], [196, 535]], style: 'key', note: 6 },
+    { pts: [[258, 470], [282, 470], [282, 535], [258, 535]], style: 'key', note: 8 },
+    { pts: [[320, 470], [344, 470], [344, 535], [320, 535]], style: 'key', note: 10 },
+  ],
+  obstacles: [{ type: 'pendulum', pivot: [200, 30], len: 150, amp: 0.62, period: 2.4, r: 13 }],
+  decor: [
+    { k: 'notes', x: 0, y: 0 }, { k: 'grandpiano', x: 22, y: 160 }, { k: 'sheetmusic', x: 378, y: 250 },
+    { k: 'sheetmusic', x: 22, y: 600 }, { k: 'mic', x: 378, y: 620 },
+  ],
+};
+
+const clock: HoleDef = {
+  name: 'Clockwork Tower',
+  theme: 'clock',
+  par: 4,
+  tip: 'THE EXTRA FINALE! Dodge the swinging pendulum, then slip past the clock hands as they sweep round. Tick tock!',
+  tee: [200, 665],
+  cup: [300, 100],
+  outer: [[40, 700], [360, 700], [360, 40], [40, 40]],
+  bumpers: [{ p: [100, 600], r: 12, style: 'column', color: '#b8860b' }],
+  obstacles: [
+    { type: 'pendulum', pivot: [200, 470], len: 110, amp: 0.8, period: 2.6, r: 15 },
+    { type: 'spinner', c: [200, 330], len: 62, arms: 1, speed: 0.55, style: 'hand' },
+    { type: 'spinner', c: [200, 330], len: 104, arms: 1, speed: 1.5, style: 'hand' },
+    { type: 'spinner', c: [90, 160], len: 36, arms: 4, speed: 1.8, style: 'gear' },
+    { type: 'spinner', c: [310, 580], len: 34, arms: 4, speed: -2.0, style: 'gear' },
+  ],
+  decor: [
+    { k: 'clockface', x: 200, y: 330 }, { k: 'gearbig', x: 22, y: 380 }, { k: 'gearbig', x: 378, y: 260, s: 1.2 },
+    { k: 'gearbig', x: 22, y: 640, s: 0.8 }, { k: 'bell', x: 200, y: 20 }, { k: 'hourglass', x: 378, y: 640 },
+  ],
+};
+
 export const FRONT9: HoleDef[] = [meadow, windmill, pirate, candy, haunted, volcano, space, jungle, carnival];
 export const BACK9: HoleDef[] = [persian, desert, arctic, reef, western, factory, castle, sky, neon];
 export const BONUS9: HoleDef[] = [xmas, street, zen, kitchen, hive, lab, tornado, rock, toy];
-export const HOLES: HoleDef[] = [...FRONT9, ...BACK9, ...BONUS9];
+export const EXTRA9: HoleDef[] = [tiki, alien, raceway, board, maze, fairy, planets, piano, clock];
+export const HOLES: HoleDef[] = [...FRONT9, ...BACK9, ...BONUS9, ...EXTRA9];

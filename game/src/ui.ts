@@ -1,6 +1,6 @@
 // DOM menus, HUD and overlays.
 import type { HoleDef } from './types';
-import { BACK9, BONUS9, FRONT9, HOLES } from './holes';
+import { BACK9, BONUS9, EXTRA9, FRONT9, HOLES } from './holes';
 import { THEMES } from './themes';
 import { audio } from './audio';
 import { type Game, type Player, type Rules, MAX_STROKE_CHOICES } from './game';
@@ -15,14 +15,16 @@ const THEME_EMOJI: Record<string, string> = {
   meadow: '🌼', windmill: '🌷', pirate: '🏴‍☠️', candy: '🍭', haunted: '👻', volcano: '🌋', space: '🚀', jungle: '🦖', carnival: '🤡',
   persian: '🕌', desert: '🐫', arctic: '🐧', reef: '🐠', western: '🤠', factory: '🤖', castle: '🏰', sky: '🎈', neon: '🕹️',
   xmas: '🎄', street: '🚗', zen: '🌸', kitchen: '🍳', hive: '🐝', lab: '🧪', tornado: '🌪️', rock: '🎸', toy: '🚂',
+  tiki: '🏝️', alien: '🛸', raceway: '🏎️', board: '🎲', maze: '🏛️', fairy: '🍄', planets: '🪐', piano: '🎹', clock: '⏰',
 };
 
-type CourseMode = 'front' | 'back' | 'bonus' | 'all27' | 'quick';
+type CourseMode = 'front' | 'back' | 'bonus' | 'extra' | 'all36' | 'quick';
 const COURSES: { mode: CourseMode; label: string; sub: string }[] = [
   { mode: 'front', label: 'Front 9', sub: 'holes 1–9' },
   { mode: 'back', label: 'Back 9', sub: 'holes 10–18' },
   { mode: 'bonus', label: 'Bonus 9', sub: 'holes 19–27' },
-  { mode: 'all27', label: 'Full 27', sub: 'the whole lot!' },
+  { mode: 'extra', label: 'Extra 9', sub: 'holes 28–36' },
+  { mode: 'all36', label: 'Full 36', sub: 'the whole lot!' },
   { mode: 'quick', label: 'Quick 3', sub: 'random holes' },
 ];
 
@@ -56,8 +58,11 @@ function loadSettings(): Settings {
       // migrate the v1 settings ('full' course + single best score)
       if (saved.mode === 'full') saved.mode = 'front';
       // v2 'all' meant 18 holes; that course no longer exists, so its record is dropped
-      if (saved.mode === 'all') saved.mode = 'all27';
+      if (saved.mode === 'all') saved.mode = 'all36';
       if (saved.records) delete saved.records.all;
+      // the 27-hole course grew to 36 holes, so its record no longer applies
+      if (saved.mode === 'all27') saved.mode = 'all36';
+      if (saved.records) delete saved.records.all27;
       if (typeof saved.best === 'number') saved.records = { front: saved.best, ...(saved.records ?? {}) };
       delete saved.best;
       return { ...def, ...saved };
@@ -162,7 +167,7 @@ export class UI {
         </div>
         <button class="btn btn-small" id="btn-night-title"></button>
       </div>
-      <div class="title-foot">27 bonkers holes · windmills · pirates · ghosts · lava · dinos · a Persian garden · penguins · castles · neon pinball · Santa's workshop · lasers · a tornado · a toy train</div>`;
+      <div class="title-foot">36 bonkers holes · windmills · pirates · ghosts · lava · dinos · a Persian garden · castles · neon pinball · Santa's workshop · lasers · a tornado · tides · UFOs · a hedge maze · piano keys · a clock tower</div>`;
     $('#btn-play').addEventListener('click', () => this.show('setup'));
     $('#btn-how').addEventListener('click', () => this.howTo());
     const sync = () => {
@@ -318,7 +323,7 @@ export class UI {
       name: (st.names[i] || '').trim() || `Player ${i + 1}`,
       color: st.colors[i],
     }));
-    let holes = st.mode === 'back' ? BACK9 : st.mode === 'bonus' ? BONUS9 : st.mode === 'all27' ? HOLES : FRONT9;
+    let holes = st.mode === 'back' ? BACK9 : st.mode === 'bonus' ? BONUS9 : st.mode === 'extra' ? EXTRA9 : st.mode === 'all36' ? HOLES : FRONT9;
     if (st.mode === 'quick') {
       const idx = HOLES.map((_, i) => i).sort(() => Math.random() - 0.5).slice(0, 3).sort((a, b) => a - b);
       holes = idx.map((i) => HOLES[i]);
@@ -437,7 +442,7 @@ export class UI {
     const sumRange = (p: Player, idx: number[]) => idx.reduce((a, i) => a + (p.scores[i] ?? 0), 0);
     const tables = chunks.map((idx, ci) => {
       const last = ci === chunks.length - 1;
-      const label = split ? (['OUT', 'IN', 'BONUS'][ci] ?? `#${ci + 1}`) : 'TOT';
+      const label = split ? (['OUT', 'IN', 'BONUS', 'EXTRA'][ci] ?? `#${ci + 1}`) : 'TOT';
       const head = idx.map((i) => `<th class="${i === upto ? 'cur' : ''}">${HOLES.indexOf(holes[i]) + 1}</th>`).join('');
       const par = idx.map((i) => `<td class="${i === upto ? 'cur' : ''}">${holes[i].par}</td>`).join('');
       const parSum = idx.reduce((a, i) => a + holes[i].par, 0);

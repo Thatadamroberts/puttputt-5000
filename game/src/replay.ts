@@ -562,7 +562,7 @@ export class ReplayPlayer {
           mat.emissiveIntensity = laser ? 2.5 : 0;
         }
         for (const c of o.circs) {
-          const round = def.type === 'boulder' || def.type === 'orbiter';
+          const round = def.type === 'boulder' || def.type === 'orbiter' || def.type === 'pendulum';
           const m = take(round ? 'sph' : 'cyl');
           if (round) {
             m.scale.set(c.r, c.r, c.r);

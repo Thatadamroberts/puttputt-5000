@@ -1,10 +1,10 @@
 # ⛳ Putt Putt 5000
 
 A wacky, two-player mini golf game for Android phones. Pass the phone back and forth
-and battle across **27 themed holes** packed with windmills, pirate ships, ghost portals,
+and battle across **36 themed holes** packed with windmills, pirate ships, ghost portals,
 lava, black holes, chomping dinosaurs, a Persian paradise garden, pyramids, penguins, a castle siege,
 floating sky islands, a neon pinball palace, Santa's workshop, rush-hour traffic, laser fences,
-a tornado and a toy train.
+a tornado, a toy train, rolling tides, UFO tractor beams, a hedge maze, singing piano keys and a clockwork tower.
 
 <img src="docs/preview-dino-jungle.png" width="260" alt="Dino Jungle hole mid-shot"> <img src="docs/preview-persian-garden.png" width="260" alt="Persian Paradise Garden hole"> <img src="docs/preview-toy-box.png" width="260" alt="Toy Box Town hole"> <img src="docs/preview-night-crossing.png" width="260" alt="Crazy Crossing at night">
 
@@ -41,6 +41,15 @@ a tornado and a toy train.
 | 25 | 🌪️ Tornado Alley | 3 | A twister that swirls your ball around and flings it out of the eye |
 | 26 | 🎸 Rock Concert | 4 | Speakers that boom to the beat, drum-pad boosters, crowd surfing |
 | 27 | 🚂 Toy Box Town | 4 | Bonus finale: a toy train looping its track, ABC blocks, rubber ducks, a spinning top |
+| 28 | 🏝️ Tiki Beach Luau | 3 | A tide that rolls in and out over the beach, coconut boulders, a hula spinner, tiki torches |
+| 29 | 🛸 Alien Crop Circles | 4 | UFO tractor beams that carry your ball across the field and drop it, crop circles that suck you in |
+| 30 | 🏎️ Raceway Rally | 4 | A race car lapping the track, boost pads on the straights, tyre stacks in the corners |
+| 31 | 🎲 Board Game Bonanza | 3 | A ladder that warps you ahead, a snake that sends you back, giant tumbling dice, chess pieces |
+| 32 | 🏛️ Minotaur's Maze | 4 | A hedge maze with a Minotaur stomping up and down the middle corridor |
+| 33 | 🍄 Fairy Mushroom Glade | 3 | Super-bouncy mushrooms, fairy-ring portals, sparkly pixie dust (gorgeous in night mode) |
+| 34 | 🪐 Planet Hop | 3 | Planets whose gravity curves your shots, with an orbiting moon |
+| 35 | 🎹 Piano Keys | 3 | Piano keys that play notes when the ball hits them, and a metronome swinging by the cup |
+| 36 | ⏰ Clockwork Tower | 4 | Extra finale: a swinging pendulum, clock hands sweeping round, grinding gears |
 
 ## How to play
 
@@ -59,7 +68,7 @@ a tornado and a toy train.
   replays happen at night too.
 * At most 6 shots per hole by default; after that you're picked up and score 7. The best score on a hole tees off first on the next one.
 * **House Rules** (setup screen): turn **penalty strokes** on/off, and set the **max shots per hole** to 6, 8, 10, 15 or no limit.
-* 1–4 players. Courses: **Front 9**, **Back 9**, **Bonus 9**, **Full 27**, or **Quick 3** (random holes). Lowest total wins;
+* 1–4 players. Courses: **Front 9**, **Back 9**, **Bonus 9**, **Extra 9**, **Full 36**, or **Quick 3** (random holes). Lowest total wins;
   course records are kept for each course (standard rules only).
 
 ## Project layout
@@ -67,7 +76,7 @@ a tornado and a toy train.
 ```
 game/      TypeScript + HTML5 Canvas game (Vite). All art and sound are generated in code, with no image or audio files.
   src/world.ts    deterministic physics (sub-stepped, kinematic obstacles, hazards, cup capture)
-  src/holes.ts    the 27 hole designs (data)
+  src/holes.ts    the 36 hole designs (data)
   src/render.ts   renderer (cached static layer + animated layer), decor.ts for props
   src/game.ts     turns, scoring, input, shot recording; ui.ts for menus/HUD; audio.ts synth SFX + music
   src/replay.ts   3D instant replays (Three.js, loaded on demand) with a 2D fallback

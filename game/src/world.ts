@@ -106,6 +106,34 @@ export interface ObstacleState {
   circs: Circ[];
   /** Train car poses for rendering. */
   cars?: { x: number; y: number; a: number }[];
+  /** Current water rect (tide). */
+  rect?: [number, number, number, number];
+  /** Velocity of a moving point (beam). */
+  vx?: number;
+  vy?: number;
+}
+
+/** Fraction of a tide's rect under water at time t. */
+export function tideLevel(t: number, period: number, min: number, max: number, phase = 0): number {
+  return min + (max - min) * pingPong(t, period, phase);
+}
+
+/** Tractor beam pose: on (grabbing) for the first 60% of the cycle while it travels, off on the way back. */
+export function beamPose(t: number, from: Pt, to: Pt, period: number, phase = 0): { x: number; y: number; on: boolean } {
+  let u = (t / period + phase) % 1;
+  if (u < 0) u += 1;
+  const ON = 0.6;
+  let k: number;
+  let on: boolean;
+  if (u < ON) {
+    const v = u / ON;
+    k = v * v * (3 - 2 * v);
+    on = true;
+  } else {
+    k = 1 - (u - ON) / (1 - ON);
+    on = false;
+  }
+  return { x: from[0] + (to[0] - from[0]) * k, y: from[1] + (to[1] - from[1]) * k, on };
 }
 
 /** Is a laser fence on at time t? */
@@ -200,6 +228,11 @@ export function windmillBlocked(angle: number): boolean {
   return false;
 }
 
+const TIDE_ZONE: CompiledZone = {
+  def: { type: 'water', shape: { rect: [0, 0, 0, 0] } },
+  type: 'water', contains: () => true, dx: 0, dy: 0, strength: 0,
+};
+
 export class World {
   hole: HoleDef;
   t = 0;
@@ -278,6 +311,11 @@ export class World {
   }
 
   zoneAt(x: number, y: number): CompiledZone | null {
+    // the tide sits on top of everything else
+    for (const o of this.obstacles) {
+      const r = o.rect;
+      if (o.def.type === 'tide' && r && x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3]) return TIDE_ZONE;
+    }
     for (let i = this.zones.length - 1; i >= 0; i--) {
       if (this.zones[i].contains(x, y)) return this.zones[i];
     }
@@ -437,6 +475,34 @@ export class World {
           }
           break;
         }
+        case 'tide': {
+          const f = tideLevel(t, d.period, d.min, d.max, d.phase ?? 0);
+          o.k = f;
+          const [rx, ry, rw, rh] = d.rect;
+          o.rect = d.from === 'right' ? [rx + rw * (1 - f), ry, rw * f, rh]
+            : d.from === 'left' ? [rx, ry, rw * f, rh]
+            : d.from === 'top' ? [rx, ry, rw, rh * f]
+            : [rx, ry + rh * (1 - f), rw, rh * f];
+          break;
+        }
+        case 'beam': {
+          const p = beamPose(t, d.from, d.to, d.period, d.phase ?? 0);
+          const px = o.x;
+          const py = o.y;
+          o.x = p.x;
+          o.y = p.y;
+          o.k = p.on ? 1 : 0;
+          o.vx = h > 0 ? (p.x - px) / h : 0;
+          o.vy = h > 0 ? (p.y - py) / h : 0;
+          break;
+        }
+        case 'pendulum': {
+          o.angle = d.amp * Math.sin(TAU * (t / d.period + (d.phase ?? 0)));
+          o.x = d.pivot[0] + Math.sin(o.angle) * d.len;
+          o.y = d.pivot[1] + Math.cos(o.angle) * d.len;
+          o.circs.push({ x: o.x, y: o.y, vx: 0, vy: 0, r: d.r, e: 0.75, kick: 40, kind: 'mover', index: -1 });
+          break;
+        }
         default:
           break;
       }
@@ -508,6 +574,7 @@ export class World {
 
   private respawn(b: Ball) {
     b.state = 'live';
+    if (this.isHazard(b.lastRest.x, b.lastRest.y)) b.lastRest = { x: this.hole.tee[0], y: this.hole.tee[1] };
     b.pos = { x: b.lastRest.x, y: b.lastRest.y };
     b.vel = { x: 0, y: 0 };
     b.resting = true;
@@ -614,8 +681,21 @@ export class World {
       }
     }
 
+    let beamed = false;
+    for (const o of this.obstacles) {
+      if (o.def.type !== 'beam' || o.k < 1) continue;
+      const dx = o.x - b.pos.x;
+      const dy = o.y - b.pos.y;
+      if (dx * dx + dy * dy > o.def.r * o.def.r) continue;
+      // abducted: pulled to the centre and carried along with the beam
+      const k = Math.min(1, 7 * h);
+      b.vel.x += ((o.vx ?? 0) + dx * 6 - b.vel.x) * k;
+      b.vel.y += ((o.vy ?? 0) + dy * 6 - b.vel.y) * k;
+      beamed = true;
+    }
+    if (beamed) friction = 0;
     const extMag = Math.hypot(ax, ay);
-    const onConveyor = zone?.type === 'conveyor';
+    const onConveyor = zone?.type === 'conveyor' || beamed;
     if (b.resting) {
       if (extMag <= friction && !onConveyor) {
         // resting balls can still be shoved by moving obstacles
@@ -852,4 +932,28 @@ export class World {
     this.events = [];
     return e;
   }
+}
+
+/** Musical note of the key (island) a wall hit at (x, y) belongs to, or null. */
+export function keyNoteAt(hole: HoleDef, x: number, y: number): number | null {
+  let best: number | null = null;
+  let bestD = WALL_HW + 3;
+  for (const isl of hole.islands ?? []) {
+    if (isl.note === undefined) continue;
+    const pts = isl.pts;
+    for (let i = 0; i < pts.length; i++) {
+      const [ax, ay] = pts[i];
+      const [bx, by] = pts[(i + 1) % pts.length];
+      const ex = bx - ax;
+      const ey = by - ay;
+      const l2 = ex * ex + ey * ey || 1;
+      const u = Math.max(0, Math.min(1, ((x - ax) * ex + (y - ay) * ey) / l2));
+      const d = Math.hypot(x - (ax + ex * u), y - (ay + ey * u));
+      if (d < bestD) {
+        bestD = d;
+        best = isl.note;
+      }
+    }
+  }
+  return best;
 }

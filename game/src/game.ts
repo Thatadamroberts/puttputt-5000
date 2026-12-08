@@ -2,7 +2,7 @@
 import type { HoleDef } from './types';
 import { HOLES } from './holes';
 import { THEMES } from './themes';
-import { MAX_SHOT_SPEED, World, type WorldEvent } from './world';
+import { MAX_SHOT_SPEED, World, keyNoteAt, type WorldEvent } from './world';
 import { Renderer, type Aim, type TouchMark } from './render';
 import { Fx } from './fx';
 import { audio, haptic } from './audio';
@@ -284,7 +284,12 @@ export class Game {
       case 'wall':
       case 'mover': {
         const k = Math.min(1, e.power / 600);
-        if (this.t - this.lastWallSound > 0.04) {
+        const note = e.type === 'wall' ? keyNoteAt(this.world.hole, e.x, e.y) : null;
+        if (note !== null) {
+          // piano keys sing when you hit them
+          audio.note(note, k + 0.3);
+          fx.popup(['♪', '♫', '♩'][Math.floor(Math.random() * 3)], e.x, e.y - 10, '#ffe08a', 18, 0.7);
+        } else if (this.t - this.lastWallSound > 0.04) {
           audio.play('wall', k);
           this.lastWallSound = this.t;
         }

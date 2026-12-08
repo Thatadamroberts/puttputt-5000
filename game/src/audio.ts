@@ -176,6 +176,16 @@ class AudioEngine {
     }
   }
 
+  /** A plucky piano-ish note, `semi` semitones above middle C. */
+  note(semi: number, intensity = 1) {
+    if (!this.ctx || !this.sfxOn) return;
+    const f = 261.63 * Math.pow(2, semi / 12);
+    const v = Math.max(0.3, Math.min(1, intensity));
+    this.tone(f, 0.9, 'triangle', 0.32 * v);
+    this.tone(f * 2, 0.5, 'sine', 0.12 * v);
+    this.tone(f * 3, 0.25, 'sine', 0.05 * v);
+  }
+
   // ------------------------------------------------------------ music
 
   startMusic(theme: Theme) {
