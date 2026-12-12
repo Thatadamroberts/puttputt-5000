@@ -1042,3 +1042,40 @@ table.scores {
 .replay-actions .btn {
   font-size: 18px;
 }
+
+.replay-share {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(9vh + 82px + var(--safe-bottom));
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.replay:not(.finished) .replay-share {
+  display: none;
+}
+
+.btn-share {
+  font-size: 18px;
+  background: #3b8cff;
+  color: #fff;
+  -webkit-text-stroke: 0.6px var(--ink);
+}
+
+.btn-share:disabled {
+  opacity: 0.5;
+  filter: grayscale(0.6);
+}
+
+.replay-status {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(9vh + 140px + var(--safe-bottom));
+  text-align: center;
+  color: #fff;
+  font-size: 15px;
+  text-shadow: 0 2px 0 var(--ink);
+}

@@ -220,6 +220,7 @@ export class Game {
           this.replay = null;
           if (this.phase === 'replay') this.finishShot();
         }, this.force2dReplay);
+        this.replay.forceLow = typeof location !== 'undefined' && new URLSearchParams(location.search).has('replaylow');
         void this.replay.start();
       }, 900);
       return;

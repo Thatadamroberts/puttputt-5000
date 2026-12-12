@@ -1,4 +1,4 @@
-import type { BumperDef, HoleDef, IslandDef, Pt, Shape, WallDef, ZoneDef } from './types';
+import type { BumperDef, DecorDef, HoleDef, IslandDef, Pt, Shape, WallDef, ZoneDef } from './types';
 import { WORLD_H, WORLD_W } from './types';
 import { BALL_R, CUP_R, WALL_HW, World, alongPath, pathLengths, type ObstacleState } from './world';
 import { THEMES, mulberry, type Theme } from './themes';
@@ -502,7 +502,9 @@ function shade(hex: string, amt: number): string {
  * Paint a hole's static art (backdrop, props, turf, zones, walls) into an offscreen canvas
  * covering world rect (x0, y0, w, h). Used as the floor texture for 3D replays.
  */
-export function renderCourseTexture(hole: HoleDef, x0: number, y0: number, w: number, h: number, scale: number): HTMLCanvasElement {
+export function renderCourseTexture(
+  hole: HoleDef, x0: number, y0: number, w: number, h: number, scale: number, skip?: Set<DecorDef>,
+): HTMLCanvasElement {
   const c = document.createElement('canvas');
   c.width = Math.round(w * scale);
   c.height = Math.round(h * scale);
@@ -512,9 +514,64 @@ export function renderCourseTexture(hole: HoleDef, x0: number, y0: number, w: nu
   ctx.fillRect(0, 0, c.width, c.height);
   ctx.setTransform(scale, 0, 0, scale, -x0 * scale, -y0 * scale);
   drawBackdrop(ctx, theme);
-  for (const d of hole.decor ?? []) if (!d.over && !isCourseDecor(d.k)) drawDecor(ctx, d, 0, theme);
+  for (const d of hole.decor ?? []) if (!d.over && !isCourseDecor(d.k) && !skip?.has(d)) drawDecor(ctx, d, 0, theme);
   drawCourse(ctx, hole, theme);
-  for (const d of hole.decor ?? []) if (!d.over && isCourseDecor(d.k)) drawDecor(ctx, d, 0, theme);
+  for (const d of hole.decor ?? []) if (!d.over && isCourseDecor(d.k) && !skip?.has(d)) drawDecor(ctx, d, 0, theme);
+  return c;
+}
+
+/**
+ * Paint one prop on its own transparent canvas (trimmed to its pixels) so the 3D replay can
+ * stand it up as a cut-out. Returns the canvas plus its size and anchor in world units.
+ */
+export function paintDecorCanvas(d: DecorDef, theme: Theme, scale: number): { canvas: HTMLCanvasElement; w: number; h: number; ax: number; ay: number } | null {
+  const R = 90; // world units painted around the prop's origin
+  const size = Math.round(R * 2 * scale);
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d', { willReadFrequently: true })!;
+  ctx.setTransform(scale, 0, 0, scale, R * scale, R * scale);
+  drawDecor(ctx, { ...d, x: 0, y: 0 }, 0, theme);
+  const px = ctx.getImageData(0, 0, size, size).data;
+  let x0 = size;
+  let y0 = size;
+  let x1 = -1;
+  let y1 = -1;
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      if (px[(y * size + x) * 4 + 3] > 8) {
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+    }
+  }
+  if (x1 < 0) return null;
+  const pad = 2;
+  x0 = Math.max(0, x0 - pad);
+  y0 = Math.max(0, y0 - pad);
+  x1 = Math.min(size - 1, x1 + pad);
+  y1 = Math.min(size - 1, y1 + pad);
+  const out = document.createElement('canvas');
+  out.width = x1 - x0 + 1;
+  out.height = y1 - y0 + 1;
+  out.getContext('2d')!.drawImage(c, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
+  // anchor = where the prop's origin sits inside the trimmed image, in world units
+  return { canvas: out, w: out.width / scale, h: out.height / scale, ax: (R * scale - x0) / scale, ay: (R * scale - y0) / scale };
+}
+
+/** Paint a single bumper's top-down art centred in a square canvas (3D bumper caps). */
+export function paintBumperCanvas(b: BumperDef, px: number): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = px;
+  c.height = px;
+  const ctx = c.getContext('2d')!;
+  const k = px / (b.r * 2.3);
+  ctx.setTransform(k, 0, 0, k, px / 2 - b.p[0] * k, px / 2 - b.p[1] * k);
+  // draw without the drop shadow: temporarily paint just this bumper
+  drawBumpers(ctx, [b], 9, []);
   return c;
 }
 

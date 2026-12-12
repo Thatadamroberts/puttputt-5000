@@ -58,9 +58,15 @@ a tornado, a toy train, rolling tides, UFO tractor beams, a hedge maze, singing 
   Drag back to the start to cancel.
 * Players alternate shots. Both balls stay on the course, so you can **knock your rival** away (or into the cup).
 * Water, lava, black holes and open sky put the ball back where it was hit and cost **+1 stroke**.
-* **Instant replays:** sink a **hole in one** or an **eagle** (or albatross) and you get a cinematic **3D action replay**:
+* **HD instant replays:** sink a **hole in one** or an **eagle** (or albatross) and you get a cinematic **3D action replay**:
   a chase camera follows the ball, slow motion as it nears the cup, then the camera circles the hole in a blizzard of
-  confetti. Watch it again or carry on. (Phones without WebGL get a slow-motion 2D replay instead.)
+  confetti. Everything is textured: rounded wood/brick/stone/metal/candy/hedge/gold walls with normal and roughness
+  maps, high-resolution course art with grass and sand detail, a dimpled golf ball with a clearcoat shine, painted
+  bumper caps, trees and props standing up as cut-outs with real shadows, a sky dome, reflections, bloom and SMAA.
+  Slower phones automatically drop to a lighter quality tier. (Phones without WebGL get a slow-motion 2D replay.)
+* **Share your replay:** every replay records itself as a **vertical 1080×1920 video with sound** (titles, player name,
+  hole and an end card baked in). Tap **📤 Share** to send it to TikTok, Instagram, WhatsApp, YouTube… through Android's
+  share sheet, or **💾 Save** to put it in your gallery (Movies/PuttPutt5000, Android 10+).
 * **Night mode** (🌙 button in the top bar, or Night: Off / On / Auto on the title and pause screens; Auto follows your
   phone's clock). The course goes dark and is lit by **dynamic lights**: your ball carries its own light, cars shine
   headlights, laser fences, lava, portals and bumpers glow (bumpers flare when hit), lamps light the corners, fireflies
@@ -80,6 +86,8 @@ game/      TypeScript + HTML5 Canvas game (Vite). All art and sound are generate
   src/render.ts   renderer (cached static layer + animated layer), decor.ts for props
   src/game.ts     turns, scoring, input, shot recording; ui.ts for menus/HUD; audio.ts synth SFX + music
   src/replay.ts   3D instant replays (Three.js, loaded on demand) with a 2D fallback
+  src/replayTextures.ts  procedural PBR textures (walls, golf ball dimples, grass/sand detail)
+  src/replayVideo.ts     records the replay to a shareable video; Android share/save bridge
   src/lighting.ts night-mode lights and glow (balls, lamps, headlights, lasers, glowing props, fireflies)
   test/           physics + replay tests and a brute-force "robot golfer" that proves every hole can be holed
 android/   Native Kotlin shell: a full-screen WebView serving the bundled game via WebViewAssetLoader,

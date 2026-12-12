@@ -39,6 +39,22 @@ class AudioEngine {
     if (this.ctx.state === 'suspended') void this.ctx.resume();
   }
 
+  private recDest: MediaStreamAudioDestinationNode | null = null;
+
+  /** A live stream of everything the game plays (music + effects), for recording replay videos. */
+  recordStream(): MediaStream | null {
+    if (!this.ctx) return null;
+    if (!this.recDest) {
+      try {
+        this.recDest = this.ctx.createMediaStreamDestination();
+        this.master.connect(this.recDest);
+      } catch {
+        return null;
+      }
+    }
+    return this.recDest.stream;
+  }
+
   setMusic(on: boolean) {
     this.musicOn = on;
     if (this.ctx) this.musicBus.gain.setTargetAtTime(on ? 0.16 : 0, this.ctx.currentTime, 0.1);
